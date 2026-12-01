@@ -19,7 +19,7 @@
     --bg: #fbf7f2; --card: #ffffff; --text: #2b2421; --muted: #7a6e68; --line: #eadfd6;
     --red: #b3261e; --red-soft: #fbe4e2; --green: #1f6b45; --green-soft: #dff1e7;
     --gold: #a86b00; --gold-soft: #fdf0d4; --blue: #1f5a96; --blue-soft: #e1ecf8;
-    --purple: #6a3d9a; --purple-soft: #efe6f8;
+    --purple: #6a3d9a; --purple-soft: #efe6f8; --section: #f4eee8;
     --gray-soft: #efeae6; --shadow: 0 1px 3px rgba(0,0,0,.08);
   }
   @media (prefers-color-scheme: dark) {
@@ -27,7 +27,7 @@
       --bg: #1a1614; --card: #25201d; --text: #f3ece7; --muted: #a99d96; --line: #3a322d;
       --red: #ef6b62; --red-soft: #4a201d; --green: #6fcf9a; --green-soft: #1d3a2b;
       --gold: #f0b54a; --gold-soft: #45351a; --blue: #79aee6; --blue-soft: #1d2e42;
-      --purple: #c39bea; --purple-soft: #33263f;
+      --purple: #c39bea; --purple-soft: #33263f; --section: #1f1a18;
       --gray-soft: #342d29; --shadow: none;
     }
   }
@@ -159,9 +159,26 @@
   .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
   .kpi .n { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .contagem { text-align: center; color: var(--muted); font-size: .95rem; margin: 16px 0 8px; }
   .kpi .t { font-size: .8rem; color: var(--muted); }
   .kpi .mini { height: 6px; background: var(--gray-soft); border-radius: 3px; margin-top: 8px; overflow: hidden; }
   .kpi .mini div { height: 100%; background: var(--green); border-radius: 3px; }
+  /* seções do dashboard: bloco com título agrupando cards */
+  .secao { background: var(--section); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .secao > h2 { margin: 2px 2px 12px; font-size: 1rem; }
+  .panel-in { margin: 10px 0 0; }
+  .kpi { position: relative; }
+  .kpi .ico { position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; color: var(--muted); }
+  /* modalidade de compra: online x loja física */
+  .mod-linha { display: flex; justify-content: space-between; gap: 12px; }
+  .mod-nums { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mod-legs { font-size: .85rem; color: var(--muted); margin: 2px 0 2px; }
+  #modalidade .mini { height: 10px; margin-top: 8px; border-radius: 5px; overflow: hidden; background: var(--gray-soft); }
+  #modalidade .mini div { height: 100%; }
+  .c-on { color: var(--blue); } .c-fis { color: var(--gold); }
+  .split { display: flex; gap: 2px; }
+  .split div { border-radius: 0; }
+  .split .on { background: var(--blue); } .split .fis { background: var(--gold); }
   .c-escolher { background: var(--muted); } .c-procurando { background: var(--blue); }
   .c-comprado { background: var(--gold); } .c-embrulhar { background: var(--red); } .c-pronto { background: var(--green); }
   .c-entregue { background: var(--purple); }
@@ -282,11 +299,24 @@
       </div>
     </div>
   </div>
-  <div class="panel">
-    <h2>Presentes por status</h2>
-    <div id="barras"></div>
+  <div class="secao">
+    <h2>O que falta fazer</h2>
+    <div class="kpis" id="kpisFalta"></div>
   </div>
-  <div class="kpis" id="kpis"></div>
+  <div class="secao">
+    <h2>Progresso dos presentes</h2>
+    <div class="kpis" id="kpisProgresso"></div>
+    <div class="panel panel-in">
+      <h2>Presentes por status</h2>
+      <div id="barras"></div>
+    </div>
+  </div>
+  <div class="secao">
+    <h2>Resumo financeiro</h2>
+    <div class="kpis" id="kpisFinanceiro"></div>
+    <div class="panel panel-in" id="modalidade"></div>
+  </div>
+  <p class="contagem" id="contagem"></p>
 </section>
 
 <section class="view" id="v-etiquetas" hidden>
@@ -469,6 +499,16 @@ const temPreco = (p) => typeof p.preco === 'number';
 //  comprado online e sem "Já recebi" → Comprado (a receber) · "Precisa embrulhar" sem "Já embrulhei" → Falta embrulhar
 //  resto → Pronto · comprado e marcado "Já entreguei" → Entregue
 const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+
+// Data do tema (quando houver outros temas, cada um terá a sua: aniversário, Dia das Mães…)
+const TEMA_DATA = { nome: 'Natal', mesDia: '12-25', emoji: '🎄' };
+// Dias até a próxima data do tema (0 = é hoje). Passou da data, conta para o ano seguinte.
+function diasAteTema(hoje = hojeISO()) {
+  const ano = +hoje.slice(0, 4);
+  let alvo = `${ano}-${TEMA_DATA.mesDia}`;
+  if (hoje > alvo) alvo = `${ano + 1}-${TEMA_DATA.mesDia}`;
+  return Math.round((Date.parse(alvo) - Date.parse(hoje)) / 864e5);
+}
 function calcStatus(p) {
   if (!p.comprado) return (p.sugestoes || p.link) ? 'procurando' : 'a_escolher';
   if (p.entregue) return 'entregue';
@@ -570,6 +610,15 @@ document.addEventListener('touchend', (e) => {
 
 // ---------- Dashboard ----------
 const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+// Ícones de linha dos cards "O que falta fazer" (usam a cor do texto)
+const svgIco = (d) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONES_KPI = {
+  ideia: svgIco('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>'),
+  carrinho: svgIco('<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h2l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L22 7H5.1"/>'),
+  caminhao: svgIco('<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4A1 1 0 0 0 17.5 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>'),
+  presente: svgIco('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'),
+};
 function renderDashboard() {
   const ps = db.presentes, total = ps.length;
   const prontos = ps.filter(estaPronto).length;
@@ -596,29 +645,53 @@ function renderDashboard() {
     </div>`;
   }).join('');
 
-  // indicadores
-  const idx = (id) => STATUS.findIndex(s => s.id === id);
-  const comprados = ps.filter(p => idx(p.status) >= idx('comprado')).length;
-  const precisaEmb = ps.filter(p => p.oQueComprei); // todo presente comprado precisa ser embrulhado
-  const embOk = precisaEmb.filter(p => p.embrulhado).length;
-  const online = ps.filter(p => p.online).length;
-  const hoje = new Date().toISOString().slice(0, 10);
-  const aChegar = ps.filter(p => p.online && p.dataEntrega && p.dataEntrega >= hoje && !estaPronto(p)).length;
-  const entregues = ps.filter(p => p.status === 'entregue').length;
-  const comPreco = ps.filter(temPreco);
+  const conta = (id) => ps.filter(p => p.status === id).length;
+  const kpi = (n, t, barra, icone) => `<div class="kpi">${icone ? ICONES_KPI[icone] : ''}
+    <div class="n">${n}</div><div class="t">${t}</div>
+    ${barra != null ? `<div class="mini"><div style="width:${barra}%"></div></div>` : ''}</div>`;
+
+  // O que falta fazer: cada presente conta só no próximo passo dele (os 4 somam o que está pendente)
+  $('kpisFalta').innerHTML =
+    kpi(conta('a_escolher'), 'Presentes a escolher', null, 'ideia') +
+    kpi(conta('procurando'), 'Faltam comprar', null, 'carrinho') +
+    kpi(conta('comprado'), 'Compras a receber', null, 'caminhao') +   // online com entrega ainda por vir
+    kpi(conta('falta_embrulhar'), 'Faltam embrulhar', null, 'presente');
+
+  // Progresso: cada etapa em relação ao total de presentes
+  const compras = ps.filter(p => p.comprado);
+  const recebidos = compras.length - conta('comprado');
+  const precisamEmb = ps.filter(p => p.embrulhar);
+  const embrulhados = precisamEmb.filter(p => p.comprado && p.embrulhado).length;
+  const entregues = conta('entregue');
+  const etapa = (n, nome, base = total) => kpi(pct(n, base) + '%', `${nome} (${n}/${base})`, pct(n, base));
+  $('kpisProgresso').innerHTML =
+    etapa(compras.length, 'Comprados') + etapa(recebidos, 'Recebidos / em mãos') +
+    etapa(embrulhados, 'Embrulhados', precisamEmb.length) + // só entre os que precisam de embrulho
+    etapa(entregues, 'Entregues às pessoas');
+
+  // Resumo financeiro
+  const comPreco = compras.filter(temPreco); // só o que já foi comprado
   const gasto = comPreco.reduce((s, p) => s + p.preco, 0);
   const media = comPreco.length ? gasto / comPreco.length : 0;
-  const semPreco = ps.filter(p => p.oQueComprei && !temPreco(p)).length;
-  const kpi = (n, t, barra) => `<div class="kpi"><div class="n">${n}</div><div class="t">${t}</div>
-    ${barra != null ? `<div class="mini"><div style="width:${barra}%"></div></div>` : ''}</div>`;
-  $('kpis').innerHTML =
-    kpi(pct(comprados, total) + '%', `já comprados (${comprados}/${total})`, pct(comprados, total)) +
-    kpi(pct(embOk, precisaEmb.length) + '%', `embrulhados (${embOk}/${precisaEmb.length})`, pct(embOk, precisaEmb.length)) +
-    kpi(pct(online, total) + '%', `compras online (${online})`, pct(online, total)) +
-    kpi(aChegar, 'entregas ainda a chegar', null) +
-    kpi(pct(entregues, total) + '%', `entregues às pessoas (${entregues}/${total})`, pct(entregues, total)) +
-    kpi(fmtPreco(gasto), `total gasto${semPreco ? ` · ${semPreco} comprado${semPreco > 1 ? 's' : ''} sem preço` : ''}`, null) +
-    kpi(fmtPreco(media), `média por presente (${comPreco.length} com preço)`, null);
+  const semPreco = compras.filter(p => !temPreco(p)).length;
+  $('kpisFinanceiro').innerHTML =
+    kpi(fmtPreco(gasto), 'Total gasto' + (semPreco ? ` · ${semPreco} sem preço` : '')) +
+    kpi(fmtPreco(media), 'Média por presente');
+
+  // Modalidade de compra: online x loja física, só entre os já comprados
+  const online = compras.filter(p => p.online).length, fisica = compras.length - online;
+  const pOnline = pct(online, compras.length), pFisica = compras.length ? 100 - pOnline : 0;
+  $('modalidade').innerHTML = `<h2>Modalidade de compra</h2>
+    <div class="mod-linha mod-nums"><span class="c-on">${pOnline}%</span><span class="c-fis">${pFisica}%</span></div>
+    <div class="mod-linha mod-legs"><span>Online (${online})</span><span>Loja física (${fisica})</span></div>
+    <div class="mini split"><div class="on" style="width:${pOnline}%"></div><div class="fis" style="width:${pFisica}%"></div></div>`;
+
+  const dias = diasAteTema();
+
+  // Contagem regressiva como frase, abaixo dos cards
+  $('contagem').textContent = dias === 0
+    ? `${TEMA_DATA.emoji} Hoje é ${TEMA_DATA.nome}!`
+    : `${TEMA_DATA.emoji} Falta${dias === 1 ? '' : 'm'} ${dias} dia${dias === 1 ? '' : 's'} para o ${TEMA_DATA.nome}`;
 }
 
 // ---------- Etiquetas ----------
