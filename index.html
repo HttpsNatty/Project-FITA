@@ -197,9 +197,51 @@
   .labels, .solo { --nome: 1.7rem; }
   [data-cols="2"] { --nome: 2.1rem; }
   [data-cols="4"] { --nome: 1.3rem; }
-  .solo { display: flex; justify-content: center; padding: 14px; background: #fff; border-radius: 12px; margin-bottom: 12px; }
+  .solo { display: flex; justify-content: center; padding: 6px; background: #fff; border-radius: 12px; margin-bottom: 12px; }
   .solo .label { width: var(--w); height: var(--h); cursor: default; }
-  .etq-info { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+  .etq-info { font-size: .85rem; color: var(--muted); margin: 10px 0; }
+  /* configurações das etiquetas em grupos: conteúdo · aparência · impressão */
+  .opts { margin-bottom: 10px; }
+  .grupo-tit { margin: 0 0 10px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .ajuda { display: block; font-size: .75rem; color: var(--muted); margin-top: 4px; }
+  .furo-check { margin-bottom: 10px; }
+  #campoFuro.apagado { opacity: .45; }
+  .sel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+  button.link { font: inherit; background: none; border: 0; padding: 0; color: var(--green); cursor: pointer; text-decoration: underline; }
+  .opts-col #e-manual { margin-bottom: 10px; }
+  /* seletor visual */
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opcao { font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-width: 44px; min-height: 44px; padding: 6px; border: 1.5px solid var(--line); border-radius: 10px;
+    background: var(--card); color: var(--text); cursor: pointer; }
+  .opcao[aria-checked="true"] { border-color: var(--green); box-shadow: 0 0 0 2px var(--green-soft); }
+  .opcao small { font-size: .7rem; color: var(--muted); }
+  .opcao .txt { font-size: .82rem; padding: 0 6px; }
+  .opcao .icone { width: 28px; height: 28px; }
+  .amostra { --fundo: #fffaf0; display: block; width: 48px; height: 32px; padding: 4px; border-radius: 8px; }
+  .amostra.t-bengala { padding: 4px; }
+  .amostra > span { display: block; height: 100%; border-radius: 4px; background: var(--fundo); }
+  .amostra.variado { background: conic-gradient(#b3261e 0 25%, #c62828 0 50%, #1f4d36 0 75%, #8a5a2b 0); }
+  .amostra.variado > span { background: rgba(255,250,240,.85); }
+  /* prévia */
+  .prev-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+  .chip-a4 { font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); }
+  /* computador: prévia ao lado das configurações */
+  @media (min-width: 900px) {
+    body[data-aba="etiquetas"] main { max-width: 1180px; }
+    #v-etiquetas:not([hidden]) { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: start; }
+  }
+  /* modal de etiqueta: navegação no topo, botões fixos no rodapé */
+  .etq-head { gap: 8px; }
+  .etq-tit { flex: 1; min-width: 0; text-align: center; }
+  .etq-tit h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .etq-tit small { color: var(--muted); font-size: .78rem; }
+  .fechar:disabled { opacity: .3; cursor: default; }
+  .herdado { font-size: .7rem; padding: 1px 7px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); margin-left: 4px; }
+  .sheet-foot { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); z-index: 3; background: var(--bg);
+    margin: 12px -16px calc(-16px - env(safe-area-inset-bottom)); padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); }
   .btn-pdf { background: var(--green); color: #fff; }
   .btn[disabled] { opacity: .6; }
   .label { --tinta: #b3261e; --fita: #b3261e; --fundo: #fffaf0; --texto: #3a2a20;
@@ -254,7 +296,8 @@
     body { background: #fff !important; }
     header, .fab, .toast, .sheet-bg, .no-print, .view:not(#v-etiquetas) { display: none !important; }
     main { padding: 0; max-width: none; }
-    #v-etiquetas > :not(.preview-wrap) { display: none !important; }
+    #v-etiquetas { display: block !important; }
+    #v-etiquetas .opts-col, #v-etiquetas .preview-col > :not(.preview-wrap) { display: none !important; }
     .preview-wrap { height: auto !important; overflow: visible; box-shadow: none; margin: 0; }
     .labels { transform: none !important; width: auto; padding: 0; }
   }
@@ -320,53 +363,52 @@
 </section>
 
 <section class="view" id="v-etiquetas" hidden>
-  <div class="panel opts">
-    <h2>Configurar etiquetas</h2>
-    <div class="field"><label for="e-de">De padrão (usado quando o presente não tem "De" próprio)</label>
-      <input id="e-de" placeholder="Ex.: Natalia e família"></div>
-    <div class="field"><label for="e-msg">Mensagem padrão (opcional)</label>
-      <input id="e-msg" placeholder="Ex.: Feliz Natal! 🎄"></div>
-    <div class="row2">
-      <div class="field"><label for="e-cols">Colunas na folha</label>
-        <select id="e-cols"><option>2</option><option selected>3</option><option>4</option></select></div>
+  <div class="opts-col">
+    <div class="panel opts">
+      <h3 class="grupo-tit">Conteúdo</h3>
+      <div class="field"><label for="e-de">Remetente padrão</label>
+        <input id="e-de" placeholder="Ex.: Natalia e família">
+        <small class="ajuda">Usado quando o presente não tem "De" próprio.</small></div>
+      <div class="field"><label for="e-msg">Mensagem padrão (opcional)</label>
+        <input id="e-msg" placeholder="Ex.: Feliz Natal! 🎄"></div>
+    </div>
+    <div class="panel opts">
+      <h3 class="grupo-tit">Aparência</h3>
+      <div class="field"><label>Estilo das etiquetas</label><div id="p-tema"></div></div>
+      <div class="field"><label>Ícone</label><div id="p-icone"></div></div>
+    </div>
+    <div class="panel opts">
+      <h3 class="grupo-tit">Impressão</h3>
+      <div class="field"><label>Colunas por folha</label><div id="p-cols"></div></div>
       <div class="field"><label for="e-quais">Quais incluir</label>
         <select id="e-quais">
           <option value="todos">Todos</option>
           <option value="embrulhar">Só os comprados que faltam embrulhar</option>
           <option value="manual">Escolher manualmente</option>
         </select></div>
+      <div id="e-manual" hidden>
+        <div class="sel-head">
+          <span id="e-contsel"></span>
+          <span><button type="button" class="link" id="e-todas">Selecionar todas</button> ·
+            <button type="button" class="link" id="e-limpar">Limpar seleção</button></span>
+        </div>
+        <div class="sel-list" id="e-lista"></div>
+      </div>
+      <label class="check furo-check"><input type="checkbox" id="e-comFuro"> Marcar furo para fita</label>
+      <div class="field" id="campoFuro"><label for="e-furo">Diâmetro do furo (mm)</label>
+        <input id="e-furo" type="number" inputmode="decimal" min="1" max="15" step="0.5" placeholder="6">
+        <small class="ajuda">6 mm é o furador de papel comum. Imprima em escala 100%.</small></div>
     </div>
-    <div class="field"><label for="e-furo">Furo para a fita: diâmetro do furador em mm (0 = sem furo)</label>
-      <input id="e-furo" type="number" inputmode="decimal" min="0" max="15" step="0.5" placeholder="6"></div>
-    <div class="field"><label for="e-tema">Estilo</label>
-      <select id="e-tema">
-        <option value="variado">🎨 Variado (alterna os estilos)</option>
-        <option value="classico">🎄 Clássico (creme, vermelho e dourado)</option>
-        <option value="bengala">🍭 Bengala doce (listrado)</option>
-        <option value="neve">❄️ Pinheiro com neve (verde)</option>
-        <option value="kraft">📦 Kraft (papel pardo)</option>
-      </select></div>
-    <div class="field"><label for="e-icone">Ícone</label>
-      <select id="e-icone">
-        <option value="variado">✨ Variado (alterna os ícones)</option>
-        <option value="arvore">🎄 Árvore</option>
-        <option value="presente">🎁 Presente</option>
-        <option value="estrela">⭐ Estrela</option>
-        <option value="sino">🔔 Sino</option>
-        <option value="bola">🔴 Bola de Natal</option>
-        <option value="boneco">⛄ Boneco de neve</option>
-        <option value="bengala">🍭 Bengala doce</option>
-        <option value="meia">🧦 Meia de Natal</option>
-        <option value="nenhum">Sem ícone</option>
-      </select></div>
-    <div class="sel-list" id="e-lista" hidden></div>
-    <div class="actions" style="margin-top:12px">
+  </div>
+  <div class="preview-col">
+    <div class="prev-head"><strong>Prévia</strong><span class="chip-a4">A4</span></div>
+    <div class="preview-wrap" id="previewWrap"><div class="labels" id="etiquetas"></div></div>
+    <div class="etq-info" id="etqInfo"></div>
+    <div class="actions">
       <button class="btn btn-pdf" id="pdf" style="flex:1">📄 Baixar PDF (A4)</button>
       <button class="btn btn-ghost" id="imprimir">🖨️ Imprimir</button>
     </div>
-    <div class="etq-info" id="etqInfo"></div>
   </div>
-  <div class="preview-wrap" id="previewWrap"><div class="labels" id="etiquetas"></div></div>
 </section>
 </main>
 
@@ -440,22 +482,25 @@
 
 <div class="sheet-bg" id="modalEtq">
   <form class="sheet" id="formEtq">
-    <div class="sheet-head"><h2>Editar etiqueta</h2>
+    <div class="sheet-head etq-head">
+      <button type="button" class="fechar" id="g-ant" aria-label="Etiqueta anterior" title="Salvar e ir para a anterior">‹</button>
+      <div class="etq-tit"><h2 id="g-titulo">Editar etiqueta</h2><small id="g-pos"></small></div>
+      <button type="button" class="fechar" id="g-prox" aria-label="Próxima etiqueta" title="Salvar e ir para a próxima">›</button>
       <button type="button" class="fechar" id="g-fecharX" aria-label="Fechar">×</button></div>
     <input type="hidden" id="g-id">
+    <input type="hidden" id="g-tema"><input type="hidden" id="g-icone">
     <div class="solo" id="g-prev"></div>
-    <div class="field"><label for="g-para">Nome na etiqueta (Para)</label>
+    <div class="field"><label for="g-para">Nome na etiqueta (Para) <span class="herdado" data-campo="g-para">usando padrão</span></label>
       <input id="g-para"></div>
-    <div class="field"><label for="g-de">De (quem dá)</label>
+    <div class="field"><label for="g-de">De (quem dá) <span class="herdado" data-campo="g-de">usando padrão</span></label>
       <input id="g-de"></div>
-    <div class="field"><label for="g-msg">Mensagem</label>
+    <div class="field"><label for="g-msg">Mensagem <span class="herdado" data-campo="g-msg">usando padrão</span></label>
       <input id="g-msg"></div>
-    <div class="row2">
-      <div class="field"><label for="g-tema">Estilo</label><select id="g-tema"></select></div>
-      <div class="field"><label for="g-icone">Ícone</label><select id="g-icone"></select></div>
-    </div>
-    <div class="actions">
-      <button type="button" class="btn btn-danger" id="g-reset">Restaurar</button>
+    <div class="field"><label>Estilo <span class="herdado" data-campo="g-tema">usando padrão</span></label><div id="pg-tema"></div></div>
+    <div class="field"><label>Ícone <span class="herdado" data-campo="g-icone">usando padrão</span></label><div id="pg-icone"></div></div>
+    <div class="actions sheet-foot">
+      <button type="button" class="btn btn-danger" id="g-reset"
+        title="Limpa nome, mensagem, estilo e ícone desta etiqueta e volta a usar a configuração geral">Restaurar padrão</button>
       <button type="button" class="btn btn-ghost" id="g-cancelar">Cancelar</button>
       <button type="submit" class="btn btn-primary">Salvar</button>
     </div>
@@ -696,18 +741,49 @@ function renderDashboard() {
 
 // ---------- Etiquetas ----------
 const ETQ_KEY = 'comprinhas-etiquetas-v1';
-let etq = { de: '', msg: 'Feliz Natal!', cols: '3', quais: 'todos', tema: 'variado', marcados: [], furo: 6 };
+let etq = { de: '', msg: 'Feliz Natal!', cols: '3', quais: 'todos', tema: 'variado', marcados: [], furo: 6, comFuro: true };
 try { etq = { ...etq, ...JSON.parse(localStorage.getItem(ETQ_KEY) || '{}') }; } catch {}
+// Antes "0 mm" significava sem furo; agora é a caixinha "Marcar furo para fita"
+if (!(+etq.furo > 0)) { etq.comFuro = false; etq.furo = 6; }
 // Furo para a fita: 6mm = furador de papel padrão de escritório
 $('e-furo').value = etq.furo;
+$('e-comFuro').checked = !!etq.comFuro;
+const atualizarCampoFuro = () => { $('e-furo').disabled = !etq.comFuro; $('campoFuro').classList.toggle('apagado', !etq.comFuro); };
+atualizarCampoFuro();
+$('e-comFuro').addEventListener('change', () => {
+  etq.comFuro = $('e-comFuro').checked; atualizarCampoFuro(); salvarEtq(); renderEtiquetas();
+});
 $('e-furo').addEventListener('input', () => {
   const v = parseFloat(String($('e-furo').value).replace(',', '.'));
-  if (Number.isNaN(v)) return;
-  etq.furo = Math.min(15, Math.max(0, v)); salvarEtq(); renderEtiquetas();
+  if (!(v > 0)) return;
+  etq.furo = Math.min(15, v); salvarEtq(); renderEtiquetas();
 });
-$('e-de').value = etq.de; $('e-msg').value = etq.msg; $('e-cols').value = etq.cols; $('e-quais').value = etq.quais;
-$('e-tema').value = etq.tema;
-$('e-tema').addEventListener('change', () => { etq.tema = $('e-tema').value; salvarEtq(); renderEtiquetas(); });
+$('e-de').value = etq.de; $('e-msg').value = etq.msg; $('e-quais').value = etq.quais;
+
+// ---------- Seletor visual (amostras clicáveis no lugar de listas) ----------
+function criarSeletor(el, itens, aoMudar) {
+  el.classList.add('picker'); el.setAttribute('role', 'radiogroup');
+  el.innerHTML = itens.map(it => `<button type="button" class="opcao" role="radio" data-v="${it.v}"
+    aria-label="${it.nome}" title="${it.nome}">${it.html}${it.legenda ? `<small>${it.legenda}</small>` : ''}</button>`).join('');
+  const set = (v) => el.querySelectorAll('.opcao').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('.opcao'); if (!b) return;
+    set(b.dataset.v); aoMudar(b.dataset.v);
+  });
+  return { set };
+}
+const TEMA_CURTO = { classico: 'Clássico', bengala: 'Bengala doce', neve: 'Pinheiro', kraft: 'Kraft' };
+const amostraTema = (t) => `<span class="amostra ${t === 'variado' ? 'variado' : 't-' + t}"><span></span></span>`;
+const itensTema = (comPadrao) => [
+  ...(comPadrao ? [{ v: '', nome: 'Padrão (da configuração geral)', html: '<span class="txt">Padrão</span>' }]
+                : [{ v: 'variado', nome: 'Variado (alterna os estilos)', html: amostraTema('variado'), legenda: 'Variado' }]),
+  ...Object.entries(TEMA_CURTO).map(([v, nome]) => ({ v, nome, html: amostraTema(v), legenda: nome })),
+];
+const selTema = criarSeletor($('p-tema'), itensTema(false), (v) => { etq.tema = v; salvarEtq(); renderEtiquetas(); });
+selTema.set(etq.tema);
+const selCols = criarSeletor($('p-cols'), ['2', '3', '4'].map(v => ({ v, nome: `${v} colunas`, html: `<span class="txt">${v}</span>` })),
+  (v) => { etq.cols = v; salvarEtq(); renderEtiquetas(); });
+selCols.set(String(etq.cols));
 
 const HOLLY = (cls) => `<svg class="holly ${cls}" viewBox="0 0 64 44" aria-hidden="true">
   <path d="M31 26C22 25 15 17 3 19c5-5 3-11 7-15 5 6 13 5 21 15z" fill="#1f6b45"/>
@@ -753,8 +829,16 @@ const ICONES = {
 const ORDEM_ICONES = Object.keys(ICONES);
 const iconeSVG = (nome) => ICONES[nome] ? `<svg class="icone" viewBox="0 0 48 48" aria-hidden="true">${ICONES[nome]}</svg>` : '';
 etq.icone = etq.icone || 'variado';
-$('e-icone').value = etq.icone;
-$('e-icone').addEventListener('change', () => { etq.icone = $('e-icone').value; salvarEtq(); renderEtiquetas(); });
+const ICONE_CURTO = { arvore: 'Árvore', presente: 'Presente', estrela: 'Estrela', sino: 'Sino', bola: 'Bola de Natal',
+  boneco: 'Boneco de neve', bengala: 'Bengala doce', meia: 'Meia de Natal' };
+const itensIcone = (comPadrao) => [
+  comPadrao ? { v: '', nome: 'Padrão (da configuração geral)', html: '<span class="txt">Padrão</span>' }
+            : { v: 'variado', nome: 'Variado (alterna os ícones)', html: '<span class="txt">Variado</span>' },
+  ...Object.entries(ICONE_CURTO).map(([v, nome]) => ({ v, nome, html: iconeSVG(v) })),
+  { v: 'nenhum', nome: 'Sem ícone', html: '<span class="txt">Nenhum</span>' },
+];
+const selIcone = criarSeletor($('p-icone'), itensIcone(false), (v) => { etq.icone = v; salvarEtq(); renderEtiquetas(); });
+selIcone.set(etq.icone);
 function enfeite(tema) {
   if (tema === 'classico' || tema === 'kraft') return HOLLY('tl') + HOLLY('br');
   return FLOCOS;
@@ -764,12 +848,14 @@ function salvarEtq() { try { localStorage.setItem(ETQ_KEY, JSON.stringify(etq));
 let selecionadas = [];
 function renderEtiquetas() {
   const ps = [...db.presentes].sort((a, b) => a.paraQuem.localeCompare(b.paraQuem, 'pt-BR'));
-  $('e-lista').hidden = etq.quais !== 'manual';
+  $('e-manual').hidden = etq.quais !== 'manual';
+  etq.marcados = etq.marcados.filter(id => ps.some(p => p.id === id)); // ignora presentes excluídos
+  $('e-contsel').textContent = `${etq.marcados.length} de ${ps.length} selecionada${ps.length === 1 ? '' : 's'}`;
   $('e-lista').innerHTML = ps.map(p => `<label><input type="checkbox" value="${p.id}" ${etq.marcados.includes(p.id) ? 'checked' : ''}>
     ${esc(p.paraQuem)}${p.oQueComprei ? ' — <span style="color:var(--muted)">' + esc(p.oQueComprei) + '</span>' : ''}</label>`).join('')
     || '<div class="empty">Nenhum presente cadastrado.</div>';
 
-  selecionadas = ps.filter(p => etq.quais === 'todos' || (etq.quais === 'embrulhar' && p.oQueComprei && !p.embrulhado)
+  selecionadas = ps.filter(p => etq.quais === 'todos' || (etq.quais === 'embrulhar' && p.comprado && p.embrulhar && !p.embrulhado)
                           || (etq.quais === 'manual' && etq.marcados.includes(p.id)));
   aplicarTamanho($('etiquetas'));
   $('etiquetas').innerHTML = selecionadas.map((p, i) => etiquetaHTML(p, i)).join('')
@@ -779,6 +865,7 @@ function renderEtiquetas() {
   $('etqInfo').textContent = n
     ? `${n} etiqueta${n > 1 ? 's' : ''} · ${folhas} folha${folhas > 1 ? 's' : ''} A4 · toque numa etiqueta para editar`
     : '';
+  if (!$('pdf').disabled) $('pdf').textContent = n ? `📄 Baixar PDF (${n} etiqueta${n > 1 ? 's' : ''})` : '📄 Baixar PDF (A4)';
   ajustarPreview();
 }
 
@@ -794,8 +881,9 @@ function aplicarTamanho(el) {
   el.style.setProperty('--cols', etq.cols);
   el.style.setProperty('--w', w + 'mm');
   el.style.setProperty('--h', h + 'mm');
-  el.style.setProperty('--furo', (+etq.furo || 0) + 'mm');
-  el.classList.toggle('sem-furo', !(+etq.furo > 0));
+  const furo = etq.comFuro && +etq.furo > 0 ? +etq.furo : 0;
+  el.style.setProperty('--furo', furo + 'mm');
+  el.classList.toggle('sem-furo', !furo);
   el.dataset.cols = etq.cols;
 }
 function ajustarPreview() {
@@ -833,32 +921,32 @@ function etiquetaHTML(p, i, e, de) {
 }
 
 ['e-de', 'e-msg'].forEach(id => $(id).addEventListener('input', () => { etq[id === 'e-de' ? 'de' : 'msg'] = $(id).value; salvarEtq(); renderEtiquetas(); }));
-['e-cols', 'e-quais'].forEach(id => $(id).addEventListener('change', () => { etq[id === 'e-cols' ? 'cols' : 'quais'] = $(id).value; salvarEtq(); renderEtiquetas(); }));
+$('e-quais').addEventListener('change', () => { etq.quais = $('e-quais').value; salvarEtq(); renderEtiquetas(); });
 $('e-lista').addEventListener('change', () => {
   etq.marcados = [...$('e-lista').querySelectorAll('input:checked')].map(i => i.value);
   salvarEtq(); renderEtiquetas();
 });
+$('e-todas').onclick = () => { etq.marcados = db.presentes.map(p => p.id); salvarEtq(); renderEtiquetas(); };
+$('e-limpar').onclick = () => { etq.marcados = []; salvarEtq(); renderEtiquetas(); };
 $('imprimir').onclick = () => window.print();
 
 // ---------- Editar uma etiqueta ----------
-const TEMA_NOMES = { classico: '🎄 Clássico', bengala: '🍭 Bengala doce', neve: '❄️ Pinheiro com neve', kraft: '📦 Kraft' };
-const ICONE_NOMES = { arvore: '🎄 Árvore', presente: '🎁 Presente', estrela: '⭐ Estrela', sino: '🔔 Sino', bola: '🔴 Bola de Natal',
-  boneco: '⛄ Boneco de neve', bengala: '🍭 Bengala doce', meia: '🧦 Meia de Natal', nenhum: 'Sem ícone' };
-const opcoes = (nomes) => '<option value="">Padrão (da configuração)</option>' +
-  Object.entries(nomes).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-$('g-tema').innerHTML = opcoes(TEMA_NOMES);
-$('g-icone').innerHTML = opcoes(ICONE_NOMES);
+// Estilo e ícone da etiqueta também por amostras; "Padrão" = usa a configuração geral
+const selGTema = criarSeletor($('pg-tema'), itensTema(true), (v) => { $('g-tema').value = v; previewEditor(); });
+const selGIcone = criarSeletor($('pg-icone'), itensIcone(true), (v) => { $('g-icone').value = v; previewEditor(); });
 
 const presenteDoEditor = () => db.presentes.find(p => p.id === $('g-id').value);
 const valoresEditor = () => ({
   e: { para: $('g-para').value.trim(), msg: $('g-msg').value.trim(), tema: $('g-tema').value, icone: $('g-icone').value },
   de: $('g-de').value.trim(),
 });
+// Prévia ao vivo + aviso "usando padrão" em cada campo vazio
 function previewEditor() {
   const p = presenteDoEditor(); if (!p) return;
   const { e, de } = valoresEditor();
   aplicarTamanho($('g-prev'));
   $('g-prev').innerHTML = etiquetaHTML(p, Math.max(0, selecionadas.indexOf(p)), e, de);
+  document.querySelectorAll('#formEtq .herdado').forEach(s => s.hidden = !!$(s.dataset.campo).value.trim());
 }
 function abrirEtq(id) {
   const p = db.presentes.find(x => x.id === id); if (!p) return;
@@ -867,29 +955,50 @@ function abrirEtq(id) {
   $('g-para').value = e.para || '';   $('g-para').placeholder = p.paraQuem;
   $('g-de').value = p.de || '';       $('g-de').placeholder = etq.de || 'Ex.: Tia Ana';
   $('g-msg').value = e.msg || '';     $('g-msg').placeholder = etq.msg || 'Ex.: Feliz Natal!';
-  $('g-tema').value = e.tema || '';   $('g-icone').value = e.icone || '';
+  $('g-tema').value = e.tema || '';   selGTema.set(e.tema || '');
+  $('g-icone').value = e.icone || ''; selGIcone.set(e.icone || '');
+  // título e navegação entre as etiquetas da prévia
+  const pos = selecionadas.findIndex(x => x.id === id);
+  $('g-titulo').textContent = p.paraQuem;
+  $('g-pos').textContent = pos >= 0 ? `Etiqueta ${pos + 1} de ${selecionadas.length}` : 'Editar etiqueta';
+  $('g-ant').disabled = pos <= 0;
+  $('g-prox').disabled = pos < 0 || pos >= selecionadas.length - 1;
   previewEditor();
   $('modalEtq').classList.add('open');
 }
 const fecharEtq = () => $('modalEtq').classList.remove('open');
 ['g-para', 'g-de', 'g-msg'].forEach(id => $(id).addEventListener('input', previewEditor));
-['g-tema', 'g-icone'].forEach(id => $(id).addEventListener('change', previewEditor));
 $('etiquetas').addEventListener('click', (ev) => {
   const l = ev.target.closest('.label'); if (l) abrirEtq(l.dataset.id);
 });
-$('formEtq').addEventListener('submit', (ev) => {
-  ev.preventDefault();
-  const p = presenteDoEditor(); if (!p) return;
+function salvarEditor() {
+  const p = presenteDoEditor(); if (!p) return false;
   const { e, de } = valoresEditor();
   Object.keys(e).forEach(k => { if (!e[k]) delete e[k]; });
   if (Object.keys(e).length) p.etiqueta = e; else delete p.etiqueta;
   p.de = de;
-  salvar(); render(); fecharEtq(); toast('Etiqueta salva ✅');
+  salvar(); render();
+  return true;
+}
+$('formEtq').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  if (salvarEditor()) { fecharEtq(); toast('Etiqueta salva ✅'); }
 });
+// Anterior / próxima: salva a atual e abre a vizinha sem fechar o modal
+const irEtq = (passo) => {
+  const pos = selecionadas.findIndex(x => x.id === $('g-id').value);
+  const alvo = selecionadas[pos + passo];
+  if (pos < 0 || !alvo || !salvarEditor()) return;
+  abrirEtq(alvo.id);
+  $('formEtq').scrollTop = 0;
+};
+$('g-ant').onclick = () => irEtq(-1);
+$('g-prox').onclick = () => irEtq(1);
 $('g-reset').onclick = () => {
-  ['g-para', 'g-msg'].forEach(id => $(id).value = '');
-  $('g-tema').value = ''; $('g-icone').value = '';
+  ['g-para', 'g-msg', 'g-tema', 'g-icone'].forEach(id => $(id).value = '');
+  selGTema.set(''); selGIcone.set('');
   previewEditor();
+  toast('Voltou para o padrão. Toque em Salvar para confirmar.');
 };
 $('g-cancelar').onclick = fecharEtq;
 $('g-fecharX').onclick = fecharEtq;
