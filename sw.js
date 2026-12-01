@@ -1,5 +1,5 @@
 // Cache simples para o app funcionar offline
-const CACHE = 'fita-v1';
+const CACHE = 'fita-v2';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {

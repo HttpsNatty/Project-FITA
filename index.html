@@ -19,6 +19,7 @@
     --bg: #fbf7f2; --card: #ffffff; --text: #2b2421; --muted: #7a6e68; --line: #eadfd6;
     --red: #b3261e; --red-soft: #fbe4e2; --green: #1f6b45; --green-soft: #dff1e7;
     --gold: #a86b00; --gold-soft: #fdf0d4; --blue: #1f5a96; --blue-soft: #e1ecf8;
+    --purple: #6a3d9a; --purple-soft: #efe6f8;
     --gray-soft: #efeae6; --shadow: 0 1px 3px rgba(0,0,0,.08);
   }
   @media (prefers-color-scheme: dark) {
@@ -26,6 +27,7 @@
       --bg: #1a1614; --card: #25201d; --text: #f3ece7; --muted: #a99d96; --line: #3a322d;
       --red: #ef6b62; --red-soft: #4a201d; --green: #6fcf9a; --green-soft: #1d3a2b;
       --gold: #f0b54a; --gold-soft: #45351a; --blue: #79aee6; --blue-soft: #1d2e42;
+      --purple: #c39bea; --purple-soft: #33263f;
       --gray-soft: #342d29; --shadow: none;
     }
   }
@@ -62,6 +64,7 @@
   .s-comprado { background: var(--gold-soft); color: var(--gold); }
   .s-embrulhar { background: var(--red-soft); color: var(--red); }
   .s-pronto { background: var(--green-soft); color: var(--green); }
+  .s-entregue { background: var(--purple-soft); color: var(--purple); }
   .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
   .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 58px; height: 58px;
     border-radius: 50%; border: 0; background: var(--green); color: #fff; font-size: 2rem; line-height: 1;
@@ -80,6 +83,13 @@
     background: var(--bg); border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
     max-width: 640px; margin: 0 auto; }
   .sheet h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  /* cabeçalho do modal com X: fica fixo ao rolar */
+  .sheet-head { position: sticky; top: -16px; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin: -16px -16px 12px; padding: 16px 16px 10px; background: var(--bg); border-radius: 18px 18px 0 0; }
+  .sheet-head h2 { margin: 0; }
+  .fechar { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--gray-soft);
+    color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+  .fechar:hover { background: var(--line); }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
   .switch-row { display: flex; justify-content: space-between; align-items: center; background: var(--card);
@@ -91,6 +101,11 @@
     background: #fff; border-radius: 50%; transition: .2s; }
   .switch input:checked + span { background: var(--green); }
   .switch input:checked + span::before { transform: translateX(20px); }
+  /* compra online + previsão de entrega no mesmo bloco */
+  .grupo-online { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; }
+  .grupo-online .switch-row { border: 0; margin: 0; background: none; }
+  .grupo-online .field { margin: 0; padding: 0 12px 12px; }
+  .grupo-online .field[hidden] { display: none; }
   /* caixinhas de seleção (embrulho) */
   .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
   .check { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line);
@@ -138,6 +153,7 @@
   .kpi .mini div { height: 100%; background: var(--green); border-radius: 3px; }
   .c-escolher { background: var(--muted); } .c-procurando { background: var(--blue); }
   .c-comprado { background: var(--gold); } .c-embrulhar { background: var(--red); } .c-pronto { background: var(--green); }
+  .c-entregue { background: var(--purple); }
   /* etiquetas */
   .opts .field { margin-bottom: 10px; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -275,7 +291,7 @@
       <div class="field"><label for="e-quais">Quais incluir</label>
         <select id="e-quais">
           <option value="todos">Todos</option>
-          <option value="embrulhar">Só os que precisam embrulhar</option>
+          <option value="embrulhar">Só os comprados que faltam embrulhar</option>
           <option value="manual">Escolher manualmente</option>
         </select></div>
     </div>
@@ -317,7 +333,8 @@
 
 <div class="sheet-bg" id="modal">
   <form class="sheet" id="form">
-    <h2 id="formTitulo">Novo presente</h2>
+    <div class="sheet-head"><h2 id="formTitulo">Novo presente</h2>
+      <button type="button" class="fechar" id="fecharX" aria-label="Fechar">×</button></div>
     <input type="hidden" id="f-id">
     <div class="field"><label for="f-paraQuem">Pra quem é *</label>
       <input id="f-paraQuem" required placeholder="Ex.: Mãe"></div>
@@ -329,13 +346,17 @@
       <input id="f-oQueComprei" placeholder="Ex.: Livro X"></div>
     <div class="field"><label for="f-ondeComprei">Onde comprei</label>
       <input id="f-ondeComprei" placeholder="Loja / site"></div>
-    <div class="switch-row"><span>Compra online</span>
-      <label class="switch"><input type="checkbox" id="f-online"><span></span></label></div>
-    <div class="field"><label for="f-dataEntrega">Data de entrega</label>
-      <input id="f-dataEntrega" type="date"></div>
+    <div class="field"><label for="f-preco">Preço (R$)</label>
+      <input id="f-preco" inputmode="decimal" autocomplete="off" placeholder="Ex.: 89,90"></div>
+    <div class="grupo-online">
+      <div class="switch-row"><span>🌐 Compra online</span>
+        <label class="switch"><input type="checkbox" id="f-online"><span></span></label></div>
+      <div class="field" id="campoEntrega" hidden><label for="f-dataEntrega">📦 Previsão de entrega</label>
+        <input id="f-dataEntrega" type="date"></div>
+    </div>
     <div class="checks">
-      <label class="check"><input type="checkbox" id="f-embrulhar"> Precisa embrulhar</label>
-      <label class="check"><input type="checkbox" id="f-embrulhado"> Já embrulhado</label>
+      <label class="check"><input type="checkbox" id="f-embrulhado"> 🎀 Já embrulhei</label>
+      <label class="check"><input type="checkbox" id="f-entregue"> 🎅 Já entreguei</label>
     </div>
     <div class="field"><label>Status (automático)</label>
       <div class="status-auto"><span class="status" id="f-status"></span><small id="f-status-dica"></small></div></div>
@@ -349,7 +370,8 @@
 
 <div class="sheet-bg" id="modalEtq">
   <form class="sheet" id="formEtq">
-    <h2>Editar etiqueta</h2>
+    <div class="sheet-head"><h2>Editar etiqueta</h2>
+      <button type="button" class="fechar" id="g-fecharX" aria-label="Fechar">×</button></div>
     <input type="hidden" id="g-id">
     <div class="solo" id="g-prev"></div>
     <div class="field"><label for="g-para">Nome na etiqueta (Para)</label>
@@ -381,33 +403,57 @@ const STATUS = [
   { id: 'comprado',        nome: 'Comprado',        cls: 's-comprado' },
   { id: 'falta_embrulhar', nome: 'Falta embrulhar', cls: 's-embrulhar' },
   { id: 'pronto',          nome: 'Pronto',          cls: 's-pronto' },
+  { id: 'entregue',        nome: 'Entregue',        cls: 's-entregue' },
 ];
+const estaPronto = (p) => p.status === 'pronto' || p.status === 'entregue'; // prontos (inclui já entregues)
 const $ = (id) => document.getElementById(id);
-const APP_VERSAO = '0.1.0-beta';
+const APP_VERSAO = '0.2.0-beta';
+
+// ---------- Preço ----------
+// Aceita "89,90", "89.90", "1.234,56", "R$ 50" → número; vazio/inválido → null
+function lerPreco(txt) {
+  let s = String(txt ?? '').replace(/[^\d.,]/g, '');
+  if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = parseFloat(s);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtPreco = (n) => BRL.format(n || 0);
+const temPreco = (p) => typeof p.preco === 'number';
 
 // ---------- Status automático ----------
 // Calculado a partir dos campos preenchidos/marcados:
 //  nada preenchido → A escolher · tem ideia/loja → Procurando · "O que comprei" → Comprado
-//  (compra online com entrega futura continua Comprado) · precisa embrulhar e não embrulhou → Falta embrulhar
-//  resto → Pronto
+//  (compra online com entrega futura continua Comprado) · todo presente é embrulhado: sem "Já embrulhei" → Falta embrulhar
+//  resto → Pronto · comprado e marcado "Já entreguei" → Entregue
 const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 function calcStatus(p) {
   if (!p.oQueComprei) return (p.sugestoes || p.ondeComprei) ? 'procurando' : 'a_escolher';
+  if (p.entregue) return 'entregue';
   if (p.online && p.dataEntrega && p.dataEntrega > hojeISO() && !p.embrulhado) return 'comprado';
-  if (p.embrulhar && !p.embrulhado) return 'falta_embrulhar';
+  if (!p.embrulhado) return 'falta_embrulhar';
   return 'pronto';
 }
 const DICAS = {
   a_escolher: 'Preencha sugestões ou loja para virar "Procurando"',
   procurando: 'Preencha "O que comprei" para virar "Comprado"',
   comprado: 'Aguardando a entrega chegar',
-  falta_embrulhar: 'Marque "Já embrulhado" quando embrulhar',
-  pronto: 'Tudo certo 🎉',
+  falta_embrulhar: 'Marque "Já embrulhei" quando embrulhar',
+  pronto: 'Marque "Já entreguei" quando entregar 🎁',
+  entregue: 'Entregue! 🎉',
 };
 // Ajusta dados antigos (status manual) para o novo modelo
 function migrar(d) {
   d.presentes.forEach(p => {
     if (p.embrulhado === undefined) p.embrulhado = !!p.embrulhar && p.status === 'pronto';
+    // 0.2: não existe mais "Precisa embrulhar" (todos são embrulhados).
+    // Quem estava marcado como "não precisa" e já comprado fica como embrulhado, para não mudar de status.
+    if ('embrulhar' in p) {
+      if (!p.embrulhar && p.oQueComprei) p.embrulhado = true;
+      delete p.embrulhar;
+    }
   });
   return d;
 }
@@ -455,7 +501,7 @@ $('tabs').addEventListener('click', (e) => {
 const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
 function renderDashboard() {
   const ps = db.presentes, total = ps.length;
-  const prontos = ps.filter(p => p.status === 'pronto').length;
+  const prontos = ps.filter(estaPronto).length;
   const geral = pct(prontos, total);
   $('pctGeral').textContent = geral + '%';
   $('pctGeralTxt').textContent = total ? `dos presentes prontos (${prontos} de ${total})` : 'adicione presentes para ver o progresso';
@@ -469,7 +515,7 @@ function renderDashboard() {
     <text x="60" y="68" text-anchor="middle" font-size="24">🎄</text>`;
 
   // barras por status
-  const cores = { a_escolher: 'c-escolher', procurando: 'c-procurando', comprado: 'c-comprado', falta_embrulhar: 'c-embrulhar', pronto: 'c-pronto' };
+  const cores = { a_escolher: 'c-escolher', procurando: 'c-procurando', comprado: 'c-comprado', falta_embrulhar: 'c-embrulhar', pronto: 'c-pronto', entregue: 'c-entregue' };
   $('barras').innerHTML = STATUS.map(s => {
     const n = ps.filter(p => p.status === s.id).length, v = pct(n, total);
     return `<div class="bar-row" title="${s.nome}: ${n} presente(s) — ${v}%">
@@ -482,18 +528,26 @@ function renderDashboard() {
   // indicadores
   const idx = (id) => STATUS.findIndex(s => s.id === id);
   const comprados = ps.filter(p => idx(p.status) >= idx('comprado')).length;
-  const precisaEmb = ps.filter(p => p.embrulhar);
+  const precisaEmb = ps.filter(p => p.oQueComprei); // todo presente comprado precisa ser embrulhado
   const embOk = precisaEmb.filter(p => p.embrulhado).length;
   const online = ps.filter(p => p.online).length;
   const hoje = new Date().toISOString().slice(0, 10);
-  const aChegar = ps.filter(p => p.online && p.dataEntrega && p.dataEntrega >= hoje && p.status !== 'pronto').length;
+  const aChegar = ps.filter(p => p.online && p.dataEntrega && p.dataEntrega >= hoje && !estaPronto(p)).length;
+  const entregues = ps.filter(p => p.status === 'entregue').length;
+  const comPreco = ps.filter(temPreco);
+  const gasto = comPreco.reduce((s, p) => s + p.preco, 0);
+  const media = comPreco.length ? gasto / comPreco.length : 0;
+  const semPreco = ps.filter(p => p.oQueComprei && !temPreco(p)).length;
   const kpi = (n, t, barra) => `<div class="kpi"><div class="n">${n}</div><div class="t">${t}</div>
     ${barra != null ? `<div class="mini"><div style="width:${barra}%"></div></div>` : ''}</div>`;
   $('kpis').innerHTML =
     kpi(pct(comprados, total) + '%', `já comprados (${comprados}/${total})`, pct(comprados, total)) +
     kpi(pct(embOk, precisaEmb.length) + '%', `embrulhados (${embOk}/${precisaEmb.length})`, pct(embOk, precisaEmb.length)) +
     kpi(pct(online, total) + '%', `compras online (${online})`, pct(online, total)) +
-    kpi(aChegar, 'entregas ainda a chegar', null);
+    kpi(aChegar, 'entregas ainda a chegar', null) +
+    kpi(pct(entregues, total) + '%', `entregues às pessoas (${entregues}/${total})`, pct(entregues, total)) +
+    kpi(fmtPreco(gasto), `total gasto${semPreco ? ` · ${semPreco} comprado${semPreco > 1 ? 's' : ''} sem preço` : ''}`, null) +
+    kpi(fmtPreco(media), `média por presente (${comPreco.length} com preço)`, null);
 }
 
 // ---------- Etiquetas ----------
@@ -571,7 +625,7 @@ function renderEtiquetas() {
     ${esc(p.paraQuem)}${p.oQueComprei ? ' — <span style="color:var(--muted)">' + esc(p.oQueComprei) + '</span>' : ''}</label>`).join('')
     || '<div class="empty">Nenhum presente cadastrado.</div>';
 
-  selecionadas = ps.filter(p => etq.quais === 'todos' || (etq.quais === 'embrulhar' && p.embrulhar)
+  selecionadas = ps.filter(p => etq.quais === 'todos' || (etq.quais === 'embrulhar' && p.oQueComprei && !p.embrulhado)
                           || (etq.quais === 'manual' && etq.marcados.includes(p.id)));
   aplicarTamanho($('etiquetas'));
   $('etiquetas').innerHTML = selecionadas.map((p, i) => etiquetaHTML(p, i)).join('')
@@ -695,6 +749,9 @@ $('g-reset').onclick = () => {
   previewEditor();
 };
 $('g-cancelar').onclick = fecharEtq;
+$('g-fecharX').onclick = fecharEtq;
+// Esc fecha o modal aberto (computador)
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { fechar(); fecharEtq(); } });
 $('modalEtq').addEventListener('click', (ev) => { if (ev.target.id === 'modalEtq') fecharEtq(); });
 
 // ---------- Exportar PDF (A4) ----------
@@ -743,8 +800,10 @@ $('pdf').onclick = async () => {
 
 function renderLista() {
   const total = db.presentes.length;
-  const prontos = db.presentes.filter(p => p.status === 'pronto').length;
-  $('resumo').textContent = `${total} presente${total === 1 ? '' : 's'} · ${prontos} pronto${prontos === 1 ? '' : 's'}`;
+  const prontos = db.presentes.filter(estaPronto).length;
+  const entregues = db.presentes.filter(p => p.status === 'entregue').length;
+  $('resumo').textContent = `${total} presente${total === 1 ? '' : 's'} · ${prontos} pronto${prontos === 1 ? '' : 's'}`
+    + (entregues ? ` · ${entregues} entregue${entregues === 1 ? '' : 's'}` : '');
   $('barra').style.width = total ? (prontos / total * 100) + '%' : '0';
 
   const contagem = (id) => db.presentes.filter(p => p.status === id).length;
@@ -766,10 +825,11 @@ function renderLista() {
   $('lista').innerHTML = itens.map(p => {
     const s = statusDe(p.status);
     const tags = [
+      temPreco(p) && `💰 ${fmtPreco(p.preco)}`,
       p.ondeComprei && `🛍️ ${esc(p.ondeComprei)}`,
       p.online && '🌐 Online',
-      p.dataEntrega && `📦 ${fmtData(p.dataEntrega)}`,
-      p.embrulhar && (p.embrulhado ? '🎀 Embrulhado ✓' : '🎀 Embrulhar'),
+      p.online && p.dataEntrega && !estaPronto(p) && `📦 Chega ${fmtData(p.dataEntrega)}`,
+      p.embrulhado && '🎀 Embrulhado ✓',
       p.de && `✍️ De: ${esc(p.de)}`,
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
     return `<div class="card" data-id="${p.id}">
@@ -786,15 +846,19 @@ const lerForm = () => {
   const d = {};
   CAMPOS.forEach(c => d[c] = $('f-' + c).value.trim());
   d.online = $('f-online').checked;
-  d.embrulhar = $('f-embrulhar').checked;
-  d.embrulhado = d.embrulhar && $('f-embrulhado').checked;
+  if (!d.online) d.dataEntrega = ''; // previsão de entrega só vale para compra online
+  d.embrulhado = $('f-embrulhado').checked;
+  d.entregue = !!d.oQueComprei && $('f-entregue').checked;
+  d.preco = lerPreco($('f-preco').value);
   d.status = calcStatus(d);
   return d;
 };
 // Atualiza a prévia do status enquanto preenche
 function atualizarStatusForm() {
-  $('f-embrulhado').disabled = !$('f-embrulhar').checked;
-  if (!$('f-embrulhar').checked) $('f-embrulhado').checked = false;
+  $('campoEntrega').hidden = !$('f-online').checked;
+  // só dá pra entregar o que já foi comprado
+  $('f-entregue').disabled = !$('f-oQueComprei').value.trim();
+  if ($('f-entregue').disabled) $('f-entregue').checked = false;
   const s = statusDe(lerForm().status);
   $('f-status').className = 'status ' + s.cls;
   $('f-status').textContent = s.nome;
@@ -808,8 +872,9 @@ function abrir(p) {
   $('f-id').value = p?.id || '';
   CAMPOS.forEach(c => $('f-' + c).value = p?.[c] ?? '');
   $('f-online').checked = !!p?.online;
-  $('f-embrulhar').checked = !!p?.embrulhar;
   $('f-embrulhado').checked = !!p?.embrulhado;
+  $('f-entregue').checked = !!p?.entregue;
+  $('f-preco').value = p && temPreco(p) ? p.preco.toFixed(2).replace('.', ',') : '';
   atualizarStatusForm();
   $('excluir').style.visibility = p ? 'visible' : 'hidden';
   $('modal').classList.add('open');
@@ -833,6 +898,7 @@ $('excluir').onclick = () => {
   salvar(); render(); fechar(); toast('Excluído');
 };
 $('cancelar').onclick = fechar;
+$('fecharX').onclick = fechar;
 $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') fechar(); });
 $('novo').onclick = () => abrir(null);
 $('lista').addEventListener('click', (e) => {
