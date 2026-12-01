@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FITA">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" crossorigin="anonymous">
+<meta name="description" content="FITA — Ferramenta de Ideias e Tarefas de Aquisição. Organize seus presentes de Natal.">
+<title>FITA · Natal</title>
+<style>
+  :root {
+    --bg: #fbf7f2; --card: #ffffff; --text: #2b2421; --muted: #7a6e68; --line: #eadfd6;
+    --red: #b3261e; --red-soft: #fbe4e2; --green: #1f6b45; --green-soft: #dff1e7;
+    --gold: #a86b00; --gold-soft: #fdf0d4; --blue: #1f5a96; --blue-soft: #e1ecf8;
+    --gray-soft: #efeae6; --shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1614; --card: #25201d; --text: #f3ece7; --muted: #a99d96; --line: #3a322d;
+      --red: #ef6b62; --red-soft: #4a201d; --green: #6fcf9a; --green-soft: #1d3a2b;
+      --gold: #f0b54a; --gold-soft: #45351a; --blue: #79aee6; --blue-soft: #1d2e42;
+      --gray-soft: #342d29; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--red); color: #fff;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header .sub { font-size: .85rem; opacity: .9; margin-top: 6px; }
+  header h1 { display: flex; align-items: center; gap: 8px; letter-spacing: .04em; }
+  .tema-badge { font-size: .7rem; font-weight: 600; letter-spacing: 0; background: rgba(255,255,255,.2);
+    padding: 3px 9px; border-radius: 999px; }
+  .tagline { font-size: .78rem; opacity: .85; font-style: italic; }
+  .progress { height: 6px; background: rgba(255,255,255,.3); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .progress > div { height: 100%; background: #fff; width: 0; transition: width .3s; }
+  main { padding: 12px 16px 110px; max-width: 640px; margin: 0 auto; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+  .toolbar input { flex: 1; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+  .chip { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 999px; padding: 6px 12px; font-size: .85rem; cursor: pointer; }
+  .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 10px; box-shadow: var(--shadow); cursor: pointer; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .card h3 { margin: 0; font-size: 1.05rem; }
+  .card .what { color: var(--muted); font-size: .9rem; margin-top: 2px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); }
+  .status { font-size: .75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .s-escolher { background: var(--gray-soft); color: var(--muted); }
+  .s-procurando { background: var(--blue-soft); color: var(--blue); }
+  .s-comprado { background: var(--gold-soft); color: var(--gold); }
+  .s-embrulhar { background: var(--red-soft); color: var(--red); }
+  .s-pronto { background: var(--green-soft); color: var(--green); }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 58px; height: 58px;
+    border-radius: 50%; border: 0; background: var(--green); color: #fff; font-size: 2rem; line-height: 1;
+    box-shadow: 0 4px 12px rgba(0,0,0,.25); cursor: pointer; }
+  input, textarea, select { width: 100%; font: inherit; color: var(--text); background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  textarea { min-height: 80px; resize: vertical; }
+  button.btn { font: inherit; border: 0; border-radius: 10px; padding: 11px 14px; cursor: pointer; }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-ghost { background: var(--gray-soft); color: var(--text); }
+  .btn-danger { background: transparent; color: var(--red); }
+  /* modal */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 10; }
+  .sheet-bg.open { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow-y: auto;
+    background: var(--bg); border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    max-width: 640px; margin: 0 auto; }
+  .sheet h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+  .switch-row { display: flex; justify-content: space-between; align-items: center; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .switch { position: relative; width: 48px; height: 28px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: .2s; }
+  .switch span::before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: var(--green); }
+  .switch input:checked + span::before { transform: translateX(20px); }
+  /* caixinhas de seleção (embrulho) */
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .check { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; font-size: .92rem; cursor: pointer; }
+  .check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--green); cursor: pointer; }
+  .check:has(input:disabled) { opacity: .45; cursor: default; }
+  /* status calculado automaticamente */
+  .status-auto { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-auto small { color: var(--muted); font-size: .78rem; }
+  .versao { text-align: center; color: var(--muted); font-size: .75rem; margin: 18px 0 80px; }
+  .actions { display: flex; gap: 8px; margin-top: 6px; }
+  .actions .btn-primary { flex: 1; }
+  .backup { display: flex; gap: 8px; margin-top: 18px; }
+  .backup .btn { flex: 1; font-size: .9rem; }
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 8px 14px; border-radius: 999px; font-size: .9rem; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+  .toast.show { opacity: 1; }
+  /* abas */
+  .tabs { display: flex; gap: 4px; margin-top: 10px; }
+  .tab { flex: 1; font: inherit; font-size: .9rem; border: 0; border-radius: 10px 10px 0 0; padding: 8px 4px;
+    background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
+  .tab.on { background: var(--bg); color: var(--text); font-weight: 600; }
+  header { padding-bottom: 0; }
+  header .progress { margin-bottom: 4px; }
+  .view[hidden] { display: none; }
+  /* dashboard */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .panel h2 { margin: 0 0 12px; font-size: 1rem; }
+  .hero { display: flex; align-items: center; gap: 18px; }
+  .hero svg { flex: none; }
+  .hero .big { font-size: 3.4rem; font-weight: 800; line-height: 1; }
+  .hero .lbl { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .bar-row { display: grid; grid-template-columns: 112px 1fr 74px; align-items: center; gap: 8px; margin-bottom: 10px; position: relative; }
+  .bar-row .name { font-size: .88rem; }
+  .bar-track { height: 14px; background: var(--gray-soft); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 0 4px 4px 0; transition: width .4s; min-width: 0; }
+  .bar-row .val { font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-row .val small { color: var(--muted); }
+  .bar-row[title] { cursor: default; }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .kpi .n { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi .t { font-size: .8rem; color: var(--muted); }
+  .kpi .mini { height: 6px; background: var(--gray-soft); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .kpi .mini div { height: 100%; background: var(--green); border-radius: 3px; }
+  .c-escolher { background: var(--muted); } .c-procurando { background: var(--blue); }
+  .c-comprado { background: var(--gold); } .c-embrulhar { background: var(--red); } .c-pronto { background: var(--green); }
+  /* etiquetas */
+  .opts .field { margin-bottom: 10px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sel-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .sel-list label { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .sel-list label:last-child { border-bottom: 0; }
+  .sel-list input { width: auto; }
+  /* ---- etiquetas natalinas ---- */
+  /* pré-visualização = folha A4 real (210mm, margem 10mm), reduzida para caber na tela */
+  .preview-wrap { margin-top: 8px; overflow: hidden; border-radius: 4px; box-shadow: 0 2px 12px rgba(0,0,0,.18); background: #fff; }
+  .labels { width: 210mm; padding: 10mm; background: #fff; transform-origin: 0 0; display: grid;
+    grid-template-columns: repeat(var(--cols, 3), var(--w)); grid-auto-rows: var(--h); gap: 4mm; }
+  .labels, .solo { --nome: 1.7rem; }
+  [data-cols="2"] { --nome: 2.1rem; }
+  [data-cols="4"] { --nome: 1.3rem; }
+  .solo { display: flex; justify-content: center; padding: 14px; background: #fff; border-radius: 12px; margin-bottom: 12px; }
+  .solo .label { width: var(--w); height: var(--h); cursor: default; }
+  .etq-info { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+  .btn-pdf { background: var(--green); color: #fff; }
+  .btn[disabled] { opacity: .6; }
+  .label { --tinta: #b3261e; --fita: #b3261e; --fundo: #fffaf0; --texto: #3a2a20;
+    position: relative; break-inside: avoid; border-radius: 14px; padding: 5px; cursor: pointer;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .label .inner { position: relative; height: 100%; border-radius: 10px; background: var(--fundo); color: var(--texto);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 26px 10px 14px; overflow: hidden; }
+  /* furo para a fita: diâmetro externo = tamanho real do furador (--furo, em mm) */
+  .labels, .solo { --furo: 6mm; }
+  .label .inner { padding-top: calc(var(--furo) + 5mm); }
+  .label .furo { position: absolute; top: 2.5mm; left: 50%; width: var(--furo); height: var(--furo);
+    transform: translateX(-50%); box-sizing: border-box;
+    border-radius: 50%; background: #fff; border: 1.5px dashed var(--tinta); z-index: 2; }
+  .sem-furo .furo { display: none; }
+  .labels.sem-furo .label .inner, .solo.sem-furo .label .inner { padding-top: 14px; }
+  .label .fita { background: var(--fita); color: #fff; font: 700 .65rem/1 system-ui, sans-serif; letter-spacing: .2em;
+    text-transform: uppercase; padding: 5px 20px 5px 22px; position: relative; z-index: 1;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%, 8px 50%); }
+  .label .nome { font-family: "Dancing Script", "Brush Script MT", cursive; font-size: var(--nome); font-weight: 700;
+    line-height: 1.1; margin: 6px 0 2px; color: var(--tinta); word-break: break-word; position: relative; z-index: 1; }
+  .label .sep { color: var(--tinta); font-size: .7rem; letter-spacing: .4em; opacity: .7; position: relative; z-index: 1; }
+  .label .de { font-family: Georgia, serif; font-size: .8rem; font-style: italic; margin-top: 4px; position: relative; z-index: 1; }
+  .label .msg { font-family: Georgia, serif; font-size: .75rem; margin-top: 3px; opacity: .85; position: relative; z-index: 1; }
+  .label .icone { width: 40px; height: 40px; margin-bottom: 6px; position: relative; z-index: 1;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.15)); }
+  [data-cols="2"] .icone { width: 50px; height: 50px; }
+  [data-cols="4"] .icone { width: 30px; height: 30px; }
+  .label .holly { position: absolute; width: 46px; z-index: 0; }
+  .label .holly.tl { top: 2px; left: 2px; transform: rotate(-25deg); }
+  .label .holly.br { bottom: 2px; right: 2px; transform: rotate(155deg); }
+  .label .flocos { position: absolute; inset: 0; z-index: 0; pointer-events: none; font-size: .8rem; color: var(--tinta); opacity: .35; }
+  .label .flocos span { position: absolute; }
+  /* Clássico: creme, borda dupla vermelha com dourado, azevinho */
+  .t-classico { background: #b3261e; }
+  .t-classico .inner { box-shadow: inset 0 0 0 2px #d4a537; }
+  /* Bengala doce: borda listrada vermelho/branco */
+  .t-bengala { background: repeating-linear-gradient(45deg, #c62828 0 7px, #fff 7px 14px); padding: 7px; }
+  .t-bengala { --tinta: #1f6b45; --fita: #c62828; --fundo: #ffffff; }
+  /* Pinheiro: verde escuro com flocos de neve */
+  .t-neve { background: #d4a537; --tinta: #fff7e0; --fita: #b3261e; --fundo: #1f4d36; --texto: #fff7e0; }
+  .t-neve .inner { background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.18) 0 2px, transparent 3px) 0 0/26px 26px, #1f4d36; }
+  .t-neve .nome { color: #fff; }
+  .t-neve .furo { background: #fffaf0; border-color: #d4a537; }
+  /* Kraft: papel pardo com barbante */
+  .t-kraft { background: #8a5a2b; --tinta: #7a1f16; --fita: #1f6b45; --fundo: #d9b98c; --texto: #3a2412; }
+  .t-kraft .inner { background: repeating-linear-gradient(0deg, rgba(0,0,0,.03) 0 2px, transparent 2px 5px), #d9b98c;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.4); }
+  .print-only { display: none; }
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff !important; }
+    header, .fab, .toast, .sheet-bg, .no-print, .view:not(#v-etiquetas) { display: none !important; }
+    main { padding: 0; max-width: none; }
+    #v-etiquetas > :not(.preview-wrap) { display: none !important; }
+    .preview-wrap { height: auto !important; overflow: visible; box-shadow: none; margin: 0; }
+    .labels { transform: none !important; width: auto; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎀 FITA <span class="tema-badge">🎄 Natal</span></h1>
+  <div class="tagline">Ferramenta de Ideias e Tarefas de Aquisição</div>
+  <div class="sub" id="resumo">0 presentes</div>
+  <div class="progress"><div id="barra"></div></div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-v="lista">🎁 Lista</button>
+    <button class="tab" data-v="dashboard">📊 Dashboard</button>
+    <button class="tab" data-v="etiquetas">🏷️ Etiquetas</button>
+  </nav>
+</header>
+
+<main>
+<section class="view" id="v-lista">
+  <div class="toolbar">
+    <input id="busca" type="search" placeholder="Buscar por pessoa, presente, loja…">
+  </div>
+  <div class="chips" id="filtros"></div>
+  <div id="lista"></div>
+
+  <div class="backup">
+    <button class="btn btn-ghost" id="exportar">⬇️ Exportar JSON</button>
+    <button class="btn btn-ghost" id="importarBtn">⬆️ Importar JSON</button>
+    <input type="file" id="importar" accept="application/json,.json" hidden>
+  </div>
+  <div class="versao" id="versao"></div>
+</section>
+
+<section class="view" id="v-dashboard" hidden>
+  <div class="panel">
+    <div class="hero">
+      <svg id="anel" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Progresso geral"></svg>
+      <div>
+        <div class="big" id="pctGeral">0%</div>
+        <div class="lbl" id="pctGeralTxt">dos presentes prontos</div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Presentes por status</h2>
+    <div id="barras"></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</section>
+
+<section class="view" id="v-etiquetas" hidden>
+  <div class="panel opts">
+    <h2>Configurar etiquetas</h2>
+    <div class="field"><label for="e-de">De padrão (usado quando o presente não tem "De" próprio)</label>
+      <input id="e-de" placeholder="Ex.: Natalia e família"></div>
+    <div class="field"><label for="e-msg">Mensagem padrão (opcional)</label>
+      <input id="e-msg" placeholder="Ex.: Feliz Natal! 🎄"></div>
+    <div class="row2">
+      <div class="field"><label for="e-cols">Colunas na folha</label>
+        <select id="e-cols"><option>2</option><option selected>3</option><option>4</option></select></div>
+      <div class="field"><label for="e-quais">Quais incluir</label>
+        <select id="e-quais">
+          <option value="todos">Todos</option>
+          <option value="embrulhar">Só os que precisam embrulhar</option>
+          <option value="manual">Escolher manualmente</option>
+        </select></div>
+    </div>
+    <div class="field"><label for="e-furo">Furo para a fita: diâmetro do furador em mm (0 = sem furo)</label>
+      <input id="e-furo" type="number" inputmode="decimal" min="0" max="15" step="0.5" placeholder="6"></div>
+    <div class="field"><label for="e-tema">Estilo</label>
+      <select id="e-tema">
+        <option value="variado">🎨 Variado (alterna os estilos)</option>
+        <option value="classico">🎄 Clássico (creme, vermelho e dourado)</option>
+        <option value="bengala">🍭 Bengala doce (listrado)</option>
+        <option value="neve">❄️ Pinheiro com neve (verde)</option>
+        <option value="kraft">📦 Kraft (papel pardo)</option>
+      </select></div>
+    <div class="field"><label for="e-icone">Ícone</label>
+      <select id="e-icone">
+        <option value="variado">✨ Variado (alterna os ícones)</option>
+        <option value="arvore">🎄 Árvore</option>
+        <option value="presente">🎁 Presente</option>
+        <option value="estrela">⭐ Estrela</option>
+        <option value="sino">🔔 Sino</option>
+        <option value="bola">🔴 Bola de Natal</option>
+        <option value="boneco">⛄ Boneco de neve</option>
+        <option value="bengala">🍭 Bengala doce</option>
+        <option value="meia">🧦 Meia de Natal</option>
+        <option value="nenhum">Sem ícone</option>
+      </select></div>
+    <div class="sel-list" id="e-lista" hidden></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn btn-pdf" id="pdf" style="flex:1">📄 Baixar PDF (A4)</button>
+      <button class="btn btn-ghost" id="imprimir">🖨️ Imprimir</button>
+    </div>
+    <div class="etq-info" id="etqInfo"></div>
+  </div>
+  <div class="preview-wrap" id="previewWrap"><div class="labels" id="etiquetas"></div></div>
+</section>
+</main>
+
+<button class="fab" id="novo" aria-label="Adicionar presente">+</button>
+
+<div class="sheet-bg" id="modal">
+  <form class="sheet" id="form">
+    <h2 id="formTitulo">Novo presente</h2>
+    <input type="hidden" id="f-id">
+    <div class="field"><label for="f-paraQuem">Pra quem é *</label>
+      <input id="f-paraQuem" required placeholder="Ex.: Mãe"></div>
+    <div class="field"><label for="f-de">De (quem dá)</label>
+      <input id="f-de" placeholder="Ex.: Natalia e ... (vazio = usa o padrão das etiquetas)"></div>
+    <div class="field"><label for="f-sugestoes">Sugestões</label>
+      <textarea id="f-sugestoes" placeholder="Ideias de presente, tamanho, cor…"></textarea></div>
+    <div class="field"><label for="f-oQueComprei">O que comprei</label>
+      <input id="f-oQueComprei" placeholder="Ex.: Livro X"></div>
+    <div class="field"><label for="f-ondeComprei">Onde comprei</label>
+      <input id="f-ondeComprei" placeholder="Loja / site"></div>
+    <div class="switch-row"><span>Compra online</span>
+      <label class="switch"><input type="checkbox" id="f-online"><span></span></label></div>
+    <div class="field"><label for="f-dataEntrega">Data de entrega</label>
+      <input id="f-dataEntrega" type="date"></div>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="f-embrulhar"> Precisa embrulhar</label>
+      <label class="check"><input type="checkbox" id="f-embrulhado"> Já embrulhado</label>
+    </div>
+    <div class="field"><label>Status (automático)</label>
+      <div class="status-auto"><span class="status" id="f-status"></span><small id="f-status-dica"></small></div></div>
+    <div class="actions">
+      <button type="button" class="btn btn-danger" id="excluir">Excluir</button>
+      <button type="button" class="btn btn-ghost" id="cancelar">Cancelar</button>
+      <button type="submit" class="btn btn-primary">Salvar</button>
+    </div>
+  </form>
+</div>
+
+<div class="sheet-bg" id="modalEtq">
+  <form class="sheet" id="formEtq">
+    <h2>Editar etiqueta</h2>
+    <input type="hidden" id="g-id">
+    <div class="solo" id="g-prev"></div>
+    <div class="field"><label for="g-para">Nome na etiqueta (Para)</label>
+      <input id="g-para"></div>
+    <div class="field"><label for="g-de">De (quem dá)</label>
+      <input id="g-de"></div>
+    <div class="field"><label for="g-msg">Mensagem</label>
+      <input id="g-msg"></div>
+    <div class="row2">
+      <div class="field"><label for="g-tema">Estilo</label><select id="g-tema"></select></div>
+      <div class="field"><label for="g-icone">Ícone</label><select id="g-icone"></select></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-danger" id="g-reset">Restaurar</button>
+      <button type="button" class="btn btn-ghost" id="g-cancelar">Cancelar</button>
+      <button type="submit" class="btn btn-primary">Salvar</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Chave mantida do nome antigo para não perder dados já salvos
+const STORAGE_KEY = 'comprinhas-natal-v1';
+const STATUS = [
+  { id: 'a_escolher',      nome: 'A escolher',      cls: 's-escolher' },
+  { id: 'procurando',      nome: 'Procurando',      cls: 's-procurando' },
+  { id: 'comprado',        nome: 'Comprado',        cls: 's-comprado' },
+  { id: 'falta_embrulhar', nome: 'Falta embrulhar', cls: 's-embrulhar' },
+  { id: 'pronto',          nome: 'Pronto',          cls: 's-pronto' },
+];
+const $ = (id) => document.getElementById(id);
+const APP_VERSAO = '0.1.0-beta';
+
+// ---------- Status automático ----------
+// Calculado a partir dos campos preenchidos/marcados:
+//  nada preenchido → A escolher · tem ideia/loja → Procurando · "O que comprei" → Comprado
+//  (compra online com entrega futura continua Comprado) · precisa embrulhar e não embrulhou → Falta embrulhar
+//  resto → Pronto
+const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+function calcStatus(p) {
+  if (!p.oQueComprei) return (p.sugestoes || p.ondeComprei) ? 'procurando' : 'a_escolher';
+  if (p.online && p.dataEntrega && p.dataEntrega > hojeISO() && !p.embrulhado) return 'comprado';
+  if (p.embrulhar && !p.embrulhado) return 'falta_embrulhar';
+  return 'pronto';
+}
+const DICAS = {
+  a_escolher: 'Preencha sugestões ou loja para virar "Procurando"',
+  procurando: 'Preencha "O que comprei" para virar "Comprado"',
+  comprado: 'Aguardando a entrega chegar',
+  falta_embrulhar: 'Marque "Já embrulhado" quando embrulhar',
+  pronto: 'Tudo certo 🎉',
+};
+// Ajusta dados antigos (status manual) para o novo modelo
+function migrar(d) {
+  d.presentes.forEach(p => {
+    if (p.embrulhado === undefined) p.embrulhado = !!p.embrulhar && p.status === 'pronto';
+  });
+  return d;
+}
+
+// ---------- "Banco de dados" JSON local ----------
+function carregar() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const db = raw ? JSON.parse(raw) : null;
+    if (db && Array.isArray(db.presentes)) return migrar(db);
+  } catch (e) { console.warn('Falha ao ler dados', e); }
+  return { versao: 1, presentes: [] };
+}
+function salvar() {
+  db.atualizadoEm = new Date().toISOString();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+  catch (e) { toast('Não foi possível salvar no aparelho'); }
+}
+let db = carregar();
+let filtro = 'todos';
+
+// ---------- Render ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtData = (d) => d ? d.split('-').reverse().join('/') : '';
+const statusDe = (id) => STATUS.find(s => s.id === id) || STATUS[0];
+
+function render() {
+  db.presentes.forEach(p => p.status = calcStatus(p)); // datas de entrega mudam com o tempo
+  renderLista(); renderDashboard(); renderEtiquetas();
+}
+
+// ---------- Abas ----------
+let aba = 'lista';
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab');
+  if (!b) return;
+  aba = b.dataset.v;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === b));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + aba);
+  $('novo').style.display = aba === 'lista' ? '' : 'none';
+  window.scrollTo(0, 0);
+});
+
+// ---------- Dashboard ----------
+const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+function renderDashboard() {
+  const ps = db.presentes, total = ps.length;
+  const prontos = ps.filter(p => p.status === 'pronto').length;
+  const geral = pct(prontos, total);
+  $('pctGeral').textContent = geral + '%';
+  $('pctGeralTxt').textContent = total ? `dos presentes prontos (${prontos} de ${total})` : 'adicione presentes para ver o progresso';
+
+  // anel de progresso
+  const r = 50, c = 2 * Math.PI * r;
+  $('anel').innerHTML = `
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--gray-soft)" stroke-width="14"/>
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--green)" stroke-width="14" stroke-linecap="round"
+      stroke-dasharray="${c * geral / 100} ${c}" transform="rotate(-90 60 60)"><title>${geral}% prontos</title></circle>
+    <text x="60" y="68" text-anchor="middle" font-size="24">🎄</text>`;
+
+  // barras por status
+  const cores = { a_escolher: 'c-escolher', procurando: 'c-procurando', comprado: 'c-comprado', falta_embrulhar: 'c-embrulhar', pronto: 'c-pronto' };
+  $('barras').innerHTML = STATUS.map(s => {
+    const n = ps.filter(p => p.status === s.id).length, v = pct(n, total);
+    return `<div class="bar-row" title="${s.nome}: ${n} presente(s) — ${v}%">
+      <span class="name">${s.nome}</span>
+      <div class="bar-track"><div class="bar-fill ${cores[s.id]}" style="width:${v}%"></div></div>
+      <span class="val">${v}% <small>(${n})</small></span>
+    </div>`;
+  }).join('');
+
+  // indicadores
+  const idx = (id) => STATUS.findIndex(s => s.id === id);
+  const comprados = ps.filter(p => idx(p.status) >= idx('comprado')).length;
+  const precisaEmb = ps.filter(p => p.embrulhar);
+  const embOk = precisaEmb.filter(p => p.embrulhado).length;
+  const online = ps.filter(p => p.online).length;
+  const hoje = new Date().toISOString().slice(0, 10);
+  const aChegar = ps.filter(p => p.online && p.dataEntrega && p.dataEntrega >= hoje && p.status !== 'pronto').length;
+  const kpi = (n, t, barra) => `<div class="kpi"><div class="n">${n}</div><div class="t">${t}</div>
+    ${barra != null ? `<div class="mini"><div style="width:${barra}%"></div></div>` : ''}</div>`;
+  $('kpis').innerHTML =
+    kpi(pct(comprados, total) + '%', `já comprados (${comprados}/${total})`, pct(comprados, total)) +
+    kpi(pct(embOk, precisaEmb.length) + '%', `embrulhados (${embOk}/${precisaEmb.length})`, pct(embOk, precisaEmb.length)) +
+    kpi(pct(online, total) + '%', `compras online (${online})`, pct(online, total)) +
+    kpi(aChegar, 'entregas ainda a chegar', null);
+}
+
+// ---------- Etiquetas ----------
+const ETQ_KEY = 'comprinhas-etiquetas-v1';
+let etq = { de: '', msg: 'Feliz Natal!', cols: '3', quais: 'todos', tema: 'variado', marcados: [], furo: 6 };
+try { etq = { ...etq, ...JSON.parse(localStorage.getItem(ETQ_KEY) || '{}') }; } catch {}
+// Furo para a fita: 6mm = furador de papel padrão de escritório
+$('e-furo').value = etq.furo;
+$('e-furo').addEventListener('input', () => {
+  const v = parseFloat(String($('e-furo').value).replace(',', '.'));
+  if (Number.isNaN(v)) return;
+  etq.furo = Math.min(15, Math.max(0, v)); salvarEtq(); renderEtiquetas();
+});
+$('e-de').value = etq.de; $('e-msg').value = etq.msg; $('e-cols').value = etq.cols; $('e-quais').value = etq.quais;
+$('e-tema').value = etq.tema;
+$('e-tema').addEventListener('change', () => { etq.tema = $('e-tema').value; salvarEtq(); renderEtiquetas(); });
+
+const HOLLY = (cls) => `<svg class="holly ${cls}" viewBox="0 0 64 44" aria-hidden="true">
+  <path d="M31 26C22 25 15 17 3 19c5-5 3-11 7-15 5 6 13 5 21 15z" fill="#1f6b45"/>
+  <path d="M33 26c9-1 16-9 28-7-5-5-3-11-7-15-5 6-13 5-21 15z" fill="#2e8b57"/>
+  <path d="M10 4c6 5 13 9 21 15M54 4c-6 5-13 9-21 15" stroke="#174f33" stroke-width="1" fill="none"/>
+  <circle cx="27" cy="27" r="5" fill="#d32f2f"/><circle cx="37" cy="27" r="5" fill="#c62828"/>
+  <circle cx="32" cy="34" r="5" fill="#b71c1c"/><circle cx="25.5" cy="25.5" r="1.4" fill="#fff" opacity=".7"/></svg>`;
+const FLOCOS = `<div class="flocos" aria-hidden="true">${[[8,12],[82,18],[14,70],[88,72],[50,88],[70,40],[22,40]]
+  .map(([x, y]) => `<span style="left:${x}%;top:${y}%">❄</span>`).join('')}</div>`;
+const TEMAS = ['classico', 'bengala', 'neve', 'kraft'];
+
+// Ícones natalinos (SVG próprio, imprime nítido em qualquer tamanho)
+const ICONES = {
+  arvore: `<path d="M24 7 36 22h-6l9 12H9l9-12h-6z" fill="#1f6b45"/><rect x="21" y="34" width="6" height="7" fill="#7a4a24"/>
+    <path d="m24 1 1.6 3.2 3.4.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#d4a537"/>
+    <circle cx="20" cy="27" r="1.8" fill="#d32f2f"/><circle cx="29" cy="30" r="1.8" fill="#d4a537"/>
+    <circle cx="26" cy="18" r="1.6" fill="#d32f2f"/><circle cx="16" cy="31" r="1.6" fill="#d4a537"/>`,
+  presente: `<rect x="8" y="20" width="32" height="22" rx="2" fill="#c62828"/><rect x="6" y="14" width="36" height="8" rx="2" fill="#d32f2f"/>
+    <rect x="21" y="14" width="6" height="28" fill="#d4a537"/>
+    <path d="M24 14c-4-8-12-8-11-3 1 3 7 3 11 3zm0 0c4-8 12-8 11-3-1 3-7 3-11 3z" fill="none" stroke="#d4a537" stroke-width="2.5"/>`,
+  estrela: `<path d="m24 4 5.9 12 13.1 1.9-9.5 9.3 2.2 13.1L24 34.1l-11.7 6.2 2.2-13.1L5 17.9 18.1 16z" fill="#e0b13d" stroke="#a8801f" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="m24 10 3.5 7" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>`,
+  sino: `<path d="M24 9c-7 0-11 5-11 12v7l-4 6h30l-4-6v-7c0-7-4-12-11-12z" fill="#d4a537"/><circle cx="24" cy="37" r="4" fill="#a8801f"/>
+    <path d="M24 9c-3-5-10-5-10-1 0 3 7 3 10 1zm0 0c3-5 10-5 10-1 0 3-7 3-10 1z" fill="#c62828"/>
+    <path d="M17 22c0-4 2-7 5-8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".55"/>`,
+  bola: `<circle cx="24" cy="8" r="2.5" fill="none" stroke="#a8801f" stroke-width="1.5"/><rect x="20" y="10" width="8" height="5" rx="1" fill="#d4a537"/>
+    <circle cx="24" cy="28" r="14" fill="#c62828"/><path d="M11 26h26" stroke="#d4a537" stroke-width="3"/>
+    <path d="M12 32h24" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 3"/><ellipse cx="18" cy="21" rx="3" ry="4" fill="#fff" opacity=".45"/>`,
+  boneco: `<circle cx="24" cy="33" r="10" fill="#fff" stroke="#9db4c0" stroke-width="1.5"/><circle cx="24" cy="18" r="7" fill="#fff" stroke="#9db4c0" stroke-width="1.5"/>
+    <rect x="18" y="4" width="12" height="8" rx="1" fill="#2b2421"/><rect x="15" y="11" width="18" height="2.5" rx="1" fill="#2b2421"/>
+    <rect x="18" y="9" width="12" height="2" fill="#c62828"/>
+    <circle cx="21.5" cy="17" r="1" fill="#2b2421"/><circle cx="26.5" cy="17" r="1" fill="#2b2421"/><path d="m24 19.5 5 1.5-5 1z" fill="#ef7d1a"/>
+    <path d="M17 25h14" stroke="#c62828" stroke-width="3" stroke-linecap="round"/><path d="M29 25v6" stroke="#c62828" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="24" cy="31" r="1.2" fill="#2b2421"/><circle cx="24" cy="36" r="1.2" fill="#2b2421"/>`,
+  bengala: `<path d="M30 43V15a6 6 0 0 0-12 0v2" fill="none" stroke="#d9cfc5" stroke-width="7.5" stroke-linecap="round"/>
+    <path d="M30 43V15a6 6 0 0 0-12 0v2" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M30 43V15a6 6 0 0 0-12 0v2" fill="none" stroke="#c62828" stroke-width="5.5" stroke-dasharray="3 3"/>
+    <path d="M24 9c-3-3-8-2-7 1 1 2 5 1 7-1zm0 0c3-3 8-2 7 1-1 2-5 1-7-1z" fill="#1f6b45"/>`,
+  meia: `<path d="M18 9h14v15l6 6c3 3 2 9-3 10-3 1-5 0-7-2l-8-8c-2-2-2-3-2-5z" fill="#c62828"/>
+    <path d="M22 27h4m2 4h4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
+    <rect x="16" y="4" width="18" height="8" rx="2.5" fill="#fff" stroke="#e0d6cc"/><circle cx="34" cy="6" r="2.5" fill="#1f6b45"/>`,
+};
+const ORDEM_ICONES = Object.keys(ICONES);
+const iconeSVG = (nome) => ICONES[nome] ? `<svg class="icone" viewBox="0 0 48 48" aria-hidden="true">${ICONES[nome]}</svg>` : '';
+etq.icone = etq.icone || 'variado';
+$('e-icone').value = etq.icone;
+$('e-icone').addEventListener('change', () => { etq.icone = $('e-icone').value; salvarEtq(); renderEtiquetas(); });
+function enfeite(tema) {
+  if (tema === 'classico' || tema === 'kraft') return HOLLY('tl') + HOLLY('br');
+  return FLOCOS;
+}
+function salvarEtq() { try { localStorage.setItem(ETQ_KEY, JSON.stringify(etq)); } catch {} }
+
+let selecionadas = [];
+function renderEtiquetas() {
+  const ps = [...db.presentes].sort((a, b) => a.paraQuem.localeCompare(b.paraQuem, 'pt-BR'));
+  $('e-lista').hidden = etq.quais !== 'manual';
+  $('e-lista').innerHTML = ps.map(p => `<label><input type="checkbox" value="${p.id}" ${etq.marcados.includes(p.id) ? 'checked' : ''}>
+    ${esc(p.paraQuem)}${p.oQueComprei ? ' — <span style="color:var(--muted)">' + esc(p.oQueComprei) + '</span>' : ''}</label>`).join('')
+    || '<div class="empty">Nenhum presente cadastrado.</div>';
+
+  selecionadas = ps.filter(p => etq.quais === 'todos' || (etq.quais === 'embrulhar' && p.embrulhar)
+                          || (etq.quais === 'manual' && etq.marcados.includes(p.id)));
+  aplicarTamanho($('etiquetas'));
+  $('etiquetas').innerHTML = selecionadas.map((p, i) => etiquetaHTML(p, i)).join('')
+    || '<div class="empty" style="grid-column:1/-1;color:#777">Nenhuma etiqueta selecionada.</div>';
+
+  const n = selecionadas.length, folhas = Math.ceil(n / porFolha());
+  $('etqInfo').textContent = n
+    ? `${n} etiqueta${n > 1 ? 's' : ''} · ${folhas} folha${folhas > 1 ? 's' : ''} A4 · toque numa etiqueta para editar`
+    : '';
+  ajustarPreview();
+}
+
+// Tamanho de cada etiqueta em mm (A4 = 210×297, margem 10mm, espaço 4mm)
+const LAYOUT = { 2: { w: 93, h: 62 }, 3: { w: 60.66, h: 55 }, 4: { w: 44.5, h: 48 } };
+const MARGEM = 10, ESPACO = 4;
+const porFolha = () => {
+  const cols = +etq.cols, { h } = LAYOUT[cols];
+  return cols * Math.floor((297 - 2 * MARGEM + ESPACO) / (h + ESPACO));
+};
+function aplicarTamanho(el) {
+  const { w, h } = LAYOUT[etq.cols];
+  el.style.setProperty('--cols', etq.cols);
+  el.style.setProperty('--w', w + 'mm');
+  el.style.setProperty('--h', h + 'mm');
+  el.style.setProperty('--furo', (+etq.furo || 0) + 'mm');
+  el.classList.toggle('sem-furo', !(+etq.furo > 0));
+  el.dataset.cols = etq.cols;
+}
+function ajustarPreview() {
+  const wrap = $('previewWrap'), page = $('etiquetas');
+  if (!wrap.clientWidth) return; // aba escondida
+  const s = Math.min(1, wrap.clientWidth / page.offsetWidth);
+  page.style.transform = `scale(${s})`;
+  wrap.style.height = page.offsetHeight * s + 'px';
+}
+window.addEventListener('resize', ajustarPreview);
+$('tabs').addEventListener('click', () => requestAnimationFrame(ajustarPreview));
+if (document.fonts) document.fonts.ready.then(ajustarPreview);
+
+// Valores finais de uma etiqueta: o que foi editado nela > padrão da configuração
+function resolver(p, i, e = p.etiqueta || {}, de = p.de) {
+  return {
+    para: e.para || p.paraQuem,
+    de: de || etq.de,
+    msg: e.msg || etq.msg,
+    tema: e.tema || (etq.tema === 'variado' ? TEMAS[i % TEMAS.length] : etq.tema),
+    icone: e.icone || (etq.icone === 'variado' ? ORDEM_ICONES[i % ORDEM_ICONES.length] : etq.icone),
+  };
+}
+function etiquetaHTML(p, i, e, de) {
+  const r = resolver(p, i, e, de);
+  return `<div class="label t-${r.tema}" data-id="${p.id}"><div class="inner">
+    <span class="furo"></span>
+    ${enfeite(r.tema)}
+    ${iconeSVG(r.icone)}
+    <div class="fita">Para</div>
+    <div class="nome">${esc(r.para)}</div>
+    <div class="sep">✦ ★ ✦</div>
+    ${r.de ? `<div class="de">com carinho, ${esc(r.de)}</div>` : ''}
+    ${r.msg ? `<div class="msg">${esc(r.msg)}</div>` : ''}
+  </div></div>`;
+}
+
+['e-de', 'e-msg'].forEach(id => $(id).addEventListener('input', () => { etq[id === 'e-de' ? 'de' : 'msg'] = $(id).value; salvarEtq(); renderEtiquetas(); }));
+['e-cols', 'e-quais'].forEach(id => $(id).addEventListener('change', () => { etq[id === 'e-cols' ? 'cols' : 'quais'] = $(id).value; salvarEtq(); renderEtiquetas(); }));
+$('e-lista').addEventListener('change', () => {
+  etq.marcados = [...$('e-lista').querySelectorAll('input:checked')].map(i => i.value);
+  salvarEtq(); renderEtiquetas();
+});
+$('imprimir').onclick = () => window.print();
+
+// ---------- Editar uma etiqueta ----------
+const TEMA_NOMES = { classico: '🎄 Clássico', bengala: '🍭 Bengala doce', neve: '❄️ Pinheiro com neve', kraft: '📦 Kraft' };
+const ICONE_NOMES = { arvore: '🎄 Árvore', presente: '🎁 Presente', estrela: '⭐ Estrela', sino: '🔔 Sino', bola: '🔴 Bola de Natal',
+  boneco: '⛄ Boneco de neve', bengala: '🍭 Bengala doce', meia: '🧦 Meia de Natal', nenhum: 'Sem ícone' };
+const opcoes = (nomes) => '<option value="">Padrão (da configuração)</option>' +
+  Object.entries(nomes).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+$('g-tema').innerHTML = opcoes(TEMA_NOMES);
+$('g-icone').innerHTML = opcoes(ICONE_NOMES);
+
+const presenteDoEditor = () => db.presentes.find(p => p.id === $('g-id').value);
+const valoresEditor = () => ({
+  e: { para: $('g-para').value.trim(), msg: $('g-msg').value.trim(), tema: $('g-tema').value, icone: $('g-icone').value },
+  de: $('g-de').value.trim(),
+});
+function previewEditor() {
+  const p = presenteDoEditor(); if (!p) return;
+  const { e, de } = valoresEditor();
+  aplicarTamanho($('g-prev'));
+  $('g-prev').innerHTML = etiquetaHTML(p, Math.max(0, selecionadas.indexOf(p)), e, de);
+}
+function abrirEtq(id) {
+  const p = db.presentes.find(x => x.id === id); if (!p) return;
+  const e = p.etiqueta || {};
+  $('g-id').value = id;
+  $('g-para').value = e.para || '';   $('g-para').placeholder = p.paraQuem;
+  $('g-de').value = p.de || '';       $('g-de').placeholder = etq.de || 'Ex.: Tia Ana';
+  $('g-msg').value = e.msg || '';     $('g-msg').placeholder = etq.msg || 'Ex.: Feliz Natal!';
+  $('g-tema').value = e.tema || '';   $('g-icone').value = e.icone || '';
+  previewEditor();
+  $('modalEtq').classList.add('open');
+}
+const fecharEtq = () => $('modalEtq').classList.remove('open');
+['g-para', 'g-de', 'g-msg'].forEach(id => $(id).addEventListener('input', previewEditor));
+['g-tema', 'g-icone'].forEach(id => $(id).addEventListener('change', previewEditor));
+$('etiquetas').addEventListener('click', (ev) => {
+  const l = ev.target.closest('.label'); if (l) abrirEtq(l.dataset.id);
+});
+$('formEtq').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const p = presenteDoEditor(); if (!p) return;
+  const { e, de } = valoresEditor();
+  Object.keys(e).forEach(k => { if (!e[k]) delete e[k]; });
+  if (Object.keys(e).length) p.etiqueta = e; else delete p.etiqueta;
+  p.de = de;
+  salvar(); render(); fecharEtq(); toast('Etiqueta salva ✅');
+});
+$('g-reset').onclick = () => {
+  ['g-para', 'g-msg'].forEach(id => $(id).value = '');
+  $('g-tema').value = ''; $('g-icone').value = '';
+  previewEditor();
+};
+$('g-cancelar').onclick = fecharEtq;
+$('modalEtq').addEventListener('click', (ev) => { if (ev.target.id === 'modalEtq') fecharEtq(); });
+
+// ---------- Exportar PDF (A4) ----------
+const LIBS = {
+  jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  h2i: 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js',
+};
+const carregados = {};
+function carregarScript(src) {
+  return carregados[src] ||= new Promise((ok, erro) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok;
+    s.onerror = () => { delete carregados[src]; erro(new Error('Falha ao carregar ' + src)); };
+    document.head.appendChild(s);
+  });
+}
+$('pdf').onclick = async () => {
+  const labels = [...$('etiquetas').querySelectorAll('.label')];
+  if (!labels.length) return toast('Nenhuma etiqueta para exportar');
+  const btn = $('pdf'), txt = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ Preparando…';
+  try {
+    await Promise.all([carregarScript(LIBS.jspdf), carregarScript(LIBS.h2i)]);
+    if (document.fonts) await document.fonts.ready;
+    const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const cols = +etq.cols, { w, h } = LAYOUT[cols], pp = porFolha();
+    let fontEmbedCSS;
+    try { fontEmbedCSS = await htmlToImage.getFontEmbedCSS(labels[0]); } catch {}
+    for (let i = 0; i < labels.length; i++) {
+      if (i && i % pp === 0) doc.addPage();
+      const k = i % pp;
+      const x = MARGEM + (k % cols) * (w + ESPACO), y = MARGEM + Math.floor(k / cols) * (h + ESPACO);
+      const img = await htmlToImage.toJpeg(labels[i], { pixelRatio: 3, quality: 0.95, backgroundColor: '#ffffff', fontEmbedCSS });
+      doc.addImage(img, 'JPEG', x, y, w, h);
+      btn.textContent = `⏳ ${i + 1}/${labels.length}`;
+    }
+    doc.save(`fita-etiquetas-natal-${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast('PDF gerado ✅');
+  } catch (err) {
+    console.error(err);
+    toast('Não deu para gerar o PDF (sem internet?). Use 🖨️ Imprimir → Salvar como PDF');
+  } finally {
+    btn.disabled = false; btn.textContent = txt;
+  }
+};
+
+function renderLista() {
+  const total = db.presentes.length;
+  const prontos = db.presentes.filter(p => p.status === 'pronto').length;
+  $('resumo').textContent = `${total} presente${total === 1 ? '' : 's'} · ${prontos} pronto${prontos === 1 ? '' : 's'}`;
+  $('barra').style.width = total ? (prontos / total * 100) + '%' : '0';
+
+  const contagem = (id) => db.presentes.filter(p => p.status === id).length;
+  $('filtros').innerHTML =
+    `<button class="chip ${filtro === 'todos' ? 'on' : ''}" data-f="todos">Todos (${total})</button>` +
+    STATUS.map(s => `<button class="chip ${filtro === s.id ? 'on' : ''}" data-f="${s.id}">${s.nome} (${contagem(s.id)})</button>`).join('');
+
+  const q = $('busca').value.trim().toLowerCase();
+  const itens = db.presentes
+    .filter(p => filtro === 'todos' || p.status === filtro)
+    .filter(p => !q || [p.paraQuem, p.de, p.sugestoes, p.oQueComprei, p.ondeComprei].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => STATUS.findIndex(s => s.id === a.status) - STATUS.findIndex(s => s.id === b.status)
+                    || a.paraQuem.localeCompare(b.paraQuem, 'pt-BR'));
+
+  if (!itens.length) {
+    $('lista').innerHTML = `<div class="empty">${total ? 'Nada encontrado com esse filtro.' : 'Nenhum presente ainda.<br>Toque no <b>+</b> para adicionar 🎁'}</div>`;
+    return;
+  }
+  $('lista').innerHTML = itens.map(p => {
+    const s = statusDe(p.status);
+    const tags = [
+      p.ondeComprei && `🛍️ ${esc(p.ondeComprei)}`,
+      p.online && '🌐 Online',
+      p.dataEntrega && `📦 ${fmtData(p.dataEntrega)}`,
+      p.embrulhar && (p.embrulhado ? '🎀 Embrulhado ✓' : '🎀 Embrulhar'),
+      p.de && `✍️ De: ${esc(p.de)}`,
+    ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
+    return `<div class="card" data-id="${p.id}">
+      <div class="card-top"><h3>${esc(p.paraQuem)}</h3><span class="status ${s.cls}">${s.nome}</span></div>
+      <div class="what">${p.oQueComprei ? '🎁 ' + esc(p.oQueComprei) : (p.sugestoes ? '💡 ' + esc(p.sugestoes) : '')}</div>
+      ${tags ? `<div class="tags">${tags}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ---------- Formulário ----------
+const CAMPOS = ['paraQuem', 'de', 'sugestoes', 'oQueComprei', 'ondeComprei', 'dataEntrega'];
+const lerForm = () => {
+  const d = {};
+  CAMPOS.forEach(c => d[c] = $('f-' + c).value.trim());
+  d.online = $('f-online').checked;
+  d.embrulhar = $('f-embrulhar').checked;
+  d.embrulhado = d.embrulhar && $('f-embrulhado').checked;
+  d.status = calcStatus(d);
+  return d;
+};
+// Atualiza a prévia do status enquanto preenche
+function atualizarStatusForm() {
+  $('f-embrulhado').disabled = !$('f-embrulhar').checked;
+  if (!$('f-embrulhar').checked) $('f-embrulhado').checked = false;
+  const s = statusDe(lerForm().status);
+  $('f-status').className = 'status ' + s.cls;
+  $('f-status').textContent = s.nome;
+  $('f-status-dica').textContent = DICAS[s.id];
+}
+$('form').addEventListener('input', atualizarStatusForm);
+$('form').addEventListener('change', atualizarStatusForm);
+
+function abrir(p) {
+  $('formTitulo').textContent = p ? 'Editar presente' : 'Novo presente';
+  $('f-id').value = p?.id || '';
+  CAMPOS.forEach(c => $('f-' + c).value = p?.[c] ?? '');
+  $('f-online').checked = !!p?.online;
+  $('f-embrulhar').checked = !!p?.embrulhar;
+  $('f-embrulhado').checked = !!p?.embrulhado;
+  atualizarStatusForm();
+  $('excluir').style.visibility = p ? 'visible' : 'hidden';
+  $('modal').classList.add('open');
+  if (!p) setTimeout(() => $('f-paraQuem').focus(), 50);
+}
+const fechar = () => $('modal').classList.remove('open');
+
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = $('f-id').value || (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36));
+  const dados = { id, ...lerForm() };
+  const i = db.presentes.findIndex(p => p.id === id);
+  if (i >= 0) db.presentes[i] = { ...db.presentes[i], ...dados, atualizadoEm: new Date().toISOString() };
+  else db.presentes.push({ ...dados, criadoEm: new Date().toISOString() });
+  salvar(); render(); fechar(); toast('Salvo ✅');
+});
+$('excluir').onclick = () => {
+  const id = $('f-id').value;
+  if (!id || !confirm('Excluir este presente?')) return;
+  db.presentes = db.presentes.filter(p => p.id !== id);
+  salvar(); render(); fechar(); toast('Excluído');
+};
+$('cancelar').onclick = fechar;
+$('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') fechar(); });
+$('novo').onclick = () => abrir(null);
+$('lista').addEventListener('click', (e) => {
+  const card = e.target.closest('.card');
+  if (card) abrir(db.presentes.find(p => p.id === card.dataset.id));
+});
+$('filtros').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (b) { filtro = b.dataset.f; renderLista(); }
+});
+$('busca').addEventListener('input', renderLista);
+
+// ---------- Exportar / Importar JSON ----------
+$('exportar').onclick = () => {
+  const blob = new Blob([JSON.stringify({ ...db, appVersao: APP_VERSAO }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `fita-natal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('importarBtn').onclick = () => $('importar').click();
+$('importar').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const novo = JSON.parse(await file.text());
+    if (!Array.isArray(novo.presentes)) throw new Error('formato');
+    if (!confirm(`Importar ${novo.presentes.length} presente(s)? Isso substitui os dados atuais.`)) return;
+    db = migrar(novo); salvar(); render(); toast('Importado ✅');
+  } catch { toast('Arquivo JSON inválido'); }
+};
+
+$('versao').textContent = `🎀 FITA v${APP_VERSAO.replace('-beta', ' beta')}`;
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// Funciona offline quando servido por http(s)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+render();
+</script>
+</body>
+</html>
