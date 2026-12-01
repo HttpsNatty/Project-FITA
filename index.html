@@ -14,6 +14,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" crossorigin="anonymous">
 <meta name="description" content="FITA — Ferramenta de Ideias e Tarefas de Aquisição. Organize seus presentes!">
 <title>FITA · Natal</title>
+<script>
+  // Aplica o tema escolhido (Claro/Escuro) antes de desenhar a página, para não piscar
+  try { const t = localStorage.getItem('fita-aparencia'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
 <style>
   :root {
     --bg: #fbf7f2; --card: #ffffff; --text: #2b2421; --muted: #7a6e68; --line: #eadfd6;
@@ -22,14 +26,25 @@
     --purple: #6a3d9a; --purple-soft: #efe6f8; --section: #f4eee8;
     --gray-soft: #efeae6; --shadow: 0 1px 3px rgba(0,0,0,.08);
   }
+  /* Tema escuro: segue o sistema, a menos que a pessoa escolha Claro/Escuro em Configurações (data-theme) */
+  :root { color-scheme: light; }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
       --bg: #1a1614; --card: #25201d; --text: #f3ece7; --muted: #a99d96; --line: #3a322d;
       --red: #ef6b62; --red-soft: #4a201d; --green: #6fcf9a; --green-soft: #1d3a2b;
       --gold: #f0b54a; --gold-soft: #45351a; --blue: #79aee6; --blue-soft: #1d2e42;
       --purple: #c39bea; --purple-soft: #33263f; --section: #1f1a18;
       --gray-soft: #342d29; --shadow: none;
     }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1a1614; --card: #25201d; --text: #f3ece7; --muted: #a99d96; --line: #3a322d;
+    --red: #ef6b62; --red-soft: #4a201d; --green: #6fcf9a; --green-soft: #1d3a2b;
+    --gold: #f0b54a; --gold-soft: #45351a; --blue: #79aee6; --blue-soft: #1d2e42;
+    --purple: #c39bea; --purple-soft: #33263f; --section: #1f1a18;
+    --gray-soft: #342d29; --shadow: none;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -126,11 +141,27 @@
   .check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--green); cursor: pointer; }
   .check:has(input:disabled) { opacity: .45; cursor: default; }
   /* status calculado automaticamente */
-  .versao { text-align: center; color: var(--muted); font-size: .75rem; margin: 18px 0 80px; }
+  .versao { text-align: center; color: var(--muted); font-size: .75rem; margin: 14px 0 4px; }
+  /* botão de configurações no cabeçalho */
+  .cfg-btn { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 38px; height: 38px;
+    display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; }
+  .cfg-btn:hover { background: rgba(255,255,255,.28); }
+  .cfg-btn .sec-ico { width: 20px; height: 20px; }
+  /* modal de configurações: lista de itens (ícone · texto · seta) */
+  .cfg-tit { display: flex; align-items: center; gap: 8px; }
+  .cfg-tit .sec-ico { width: 20px; height: 20px; }
+  .cfg-sec { padding: 6px 14px; }
+  .cfg-sec h3 { margin: 10px 0 4px; }
+  .cfg-item { font: inherit; color: var(--text); background: none; border: 0; width: 100%; text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+  .cfg-item + .cfg-item { border-top: 1px solid var(--line); }
+  .cfg-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .cfg-txt strong { font-weight: 500; }
+  .cfg-txt small { color: var(--muted); font-size: .8rem; }
+  .cfg-seta { color: var(--muted); }
+  .cfg-azul { color: var(--blue); }
   .actions { display: flex; gap: 8px; margin-top: 6px; }
   .actions .btn-primary { flex: 1; }
-  .backup { display: flex; gap: 8px; margin-top: 18px; }
-  .backup .btn { flex: 1; font-size: .9rem; }
   .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--text); color: var(--bg);
     padding: 8px 14px; border-radius: 999px; font-size: .9rem; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
   .toast.show { opacity: 1; }
@@ -305,6 +336,9 @@
 </head>
 <body>
 <header>
+  <button class="cfg-btn" id="abrirCfg" type="button" aria-label="Configurações" title="Configurações">
+    <svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
   <h1>🎀 FITA <span class="tema-badge">🎄 Natal</span></h1>
   <div class="tagline">Ferramenta de Ideias e Tarefas de Aquisição</div>
   <div class="sub" id="resumo">0 presentes</div>
@@ -323,13 +357,6 @@
   </div>
   <div class="chips" id="filtros"></div>
   <div id="lista"></div>
-
-  <div class="backup">
-    <button class="btn btn-ghost" id="exportar">⬇️ Exportar JSON</button>
-    <button class="btn btn-ghost" id="importarBtn">⬆️ Importar JSON</button>
-    <input type="file" id="importar" accept="application/json,.json" hidden>
-  </div>
-  <div class="versao" id="versao"></div>
 </section>
 
 <section class="view" id="v-dashboard" hidden>
@@ -507,6 +534,56 @@
   </form>
 </div>
 
+<div class="sheet-bg" id="modalCfg">
+  <div class="sheet" role="dialog" aria-labelledby="cfgTitulo">
+    <div class="sheet-head">
+      <h2 id="cfgTitulo" class="cfg-tit"><svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Configurações</h2>
+      <button type="button" class="fechar" id="cfgFecharX" aria-label="Fechar">×</button>
+    </div>
+
+    <section class="form-sec cfg-sec">
+      <h3>Organização</h3>
+      <!-- Futuro (feature de outros temas): gerenciar ocasiões além do Natal -->
+      <button type="button" class="cfg-item em-breve" id="cfgOcasioes">
+        <svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+        <span class="cfg-txt"><strong>Gerenciar ocasiões</strong></span>
+        <svg class="sec-ico cfg-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </section>
+
+    <section class="form-sec cfg-sec">
+      <h3>Preferências</h3>
+      <button type="button" class="cfg-item" id="cfgAparencia">
+        <span id="cfgAparenciaIco"></span>
+        <span class="cfg-txt"><strong>Aparência</strong><small id="cfgAparenciaValor">Sistema</small></span>
+        <svg class="sec-ico cfg-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <!-- Futuro: tela própria com os padrões de impressão (furo, colunas, margens…; hoje ficam na aba Etiquetas) -->
+      <button type="button" class="cfg-item em-breve" id="cfgImpressao">
+        <svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+        <span class="cfg-txt"><strong>Padrões de impressão</strong></span>
+        <svg class="sec-ico cfg-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </section>
+
+    <section class="form-sec cfg-sec">
+      <h3>Dados e backup</h3>
+      <button type="button" class="cfg-item" id="exportar">
+        <svg class="sec-ico cfg-azul" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span class="cfg-txt"><strong>Exportar backup (JSON)</strong><small>Salva todos os presentes num arquivo</small></span>
+        <svg class="sec-ico cfg-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <button type="button" class="cfg-item" id="importarBtn">
+        <svg class="sec-ico cfg-azul" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <span class="cfg-txt"><strong>Importar backup (JSON)</strong><small>Substitui os dados deste aparelho</small></span>
+        <svg class="sec-ico cfg-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <input type="file" id="importar" accept="application/json,.json" hidden>
+    </section>
+
+    <div class="versao" id="versao"></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1003,7 +1080,7 @@ $('g-reset').onclick = () => {
 $('g-cancelar').onclick = fecharEtq;
 $('g-fecharX').onclick = fecharEtq;
 // Esc fecha o modal aberto (computador)
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { fechar(); fecharEtq(); } });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { fechar(); fecharEtq(); fecharCfg(); } });
 $('modalEtq').addEventListener('click', (ev) => { if (ev.target.id === 'modalEtq') fecharEtq(); });
 
 // ---------- Exportar PDF (A4) ----------
@@ -1209,6 +1286,38 @@ $('importar').onchange = async (e) => {
 };
 
 $('versao').textContent = `🎀 FITA v${APP_VERSAO.replace('-beta', ' beta')}`;
+
+// ---------- Configurações ----------
+const fecharCfg = () => $('modalCfg').classList.remove('open');
+$('abrirCfg').onclick = () => $('modalCfg').classList.add('open');
+$('cfgFecharX').onclick = fecharCfg;
+// Itens ainda sem tela própria
+document.querySelectorAll('.cfg-item.em-breve').forEach(b => b.onclick = () => toast('Em breve ✨'));
+$('modalCfg').addEventListener('click', (e) => { if (e.target.id === 'modalCfg') fecharCfg(); });
+
+// Aparência: Sistema → Claro → Escuro (salvo só neste aparelho)
+const icoLinha = (d) => `<svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const APARENCIAS = [
+  { v: 'system', nome: 'Sistema', ico: icoLinha('<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>') },
+  { v: 'light', nome: 'Claro', ico: icoLinha('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>') },
+  { v: 'dark', nome: 'Escuro', ico: icoLinha('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>') },
+];
+let aparencia = 'system';
+try { aparencia = localStorage.getItem('fita-aparencia') || 'system'; } catch {}
+function aplicarAparencia() {
+  const a = APARENCIAS.find(x => x.v === aparencia) || APARENCIAS[0];
+  if (a.v === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = a.v;
+  $('cfgAparenciaValor').textContent = a.nome;
+  $('cfgAparenciaIco').innerHTML = a.ico;
+}
+aplicarAparencia();
+$('cfgAparencia').onclick = () => {
+  const i = APARENCIAS.findIndex(x => x.v === aparencia);
+  aparencia = APARENCIAS[(i + 1) % APARENCIAS.length].v;
+  try { localStorage.setItem('fita-aparencia', aparencia); } catch {}
+  aplicarAparencia();
+};
 
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
