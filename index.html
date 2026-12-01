@@ -92,29 +92,40 @@
   .fechar:hover { background: var(--line); }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
-  .switch-row { display: flex; justify-content: space-between; align-items: center; background: var(--card);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
-  .switch { position: relative; width: 48px; height: 28px; flex: none; }
-  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: .2s; }
-  .switch span::before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
-    background: #fff; border-radius: 50%; transition: .2s; }
-  .switch input:checked + span { background: var(--green); }
-  .switch input:checked + span::before { transform: translateX(20px); }
-  /* compra online + previsão de entrega no mesmo bloco */
-  .grupo-online { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; }
-  .grupo-online .switch-row { border: 0; margin: 0; background: none; }
-  .grupo-online .field { margin: 0; padding: 0 12px 12px; }
-  .grupo-online .field[hidden] { display: none; }
+  /* modal do presente em seções */
+  .form-sec { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .form-sec h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 1rem; }
+  .sec-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .form-sec .field label { font-weight: 600; color: var(--text); }
+  .form-sec .field:last-child { margin-bottom: 0; }
+  .form-sec input:not([type=checkbox]):not([type=radio]), .form-sec textarea { border-radius: 14px; }
+  .linha-check { display: flex; align-items: center; gap: 10px; padding: 6px 0; cursor: pointer; }
+  .linha-check:has(input:disabled) { opacity: .45; cursor: default; }
+  .radios { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+  /* opções dentro de um .field: círculo e texto na mesma linha, sem o negrito do rótulo do campo */
+  .form-sec .field .linha-check { display: flex; align-items: center; gap: 10px; margin: 0;
+    font-size: 1rem; font-weight: 400; color: var(--text); }
+  .divisor { border: 0; border-top: 1px solid var(--line); margin: 12px 0 6px; }
+  #blocoCompra { margin-top: 8px; }
+  #blocoCompra[hidden], #blocoOnline[hidden], #campoEntrega[hidden], #preparoDica[hidden] { display: none; }
+  /* caixinha/opção redonda */
+  input.redondo { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; flex: none; margin: 0; padding: 0;
+    border: 2px solid var(--muted); border-radius: 50%; background: transparent; cursor: pointer; display: grid; place-items: center; }
+  input.redondo[type=checkbox]:checked { border-color: var(--green); background: var(--green)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 13px no-repeat; }
+  input.redondo[type=radio]:checked { border-color: var(--text); background: radial-gradient(var(--text) 0 4.5px, transparent 5px); }
+  input.redondo:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  /* status no fim do modal */
+  .status-sec { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .status-tit { font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
+  .status-sec .sec-ico { color: var(--muted); }
   /* caixinhas de seleção (embrulho) */
-  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
   .check { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line);
     border-radius: 10px; padding: 10px 12px; font-size: .92rem; cursor: pointer; }
   .check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--green); cursor: pointer; }
   .check:has(input:disabled) { opacity: .45; cursor: default; }
   /* status calculado automaticamente */
-  .status-auto { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .status-auto small { color: var(--muted); font-size: .78rem; }
   .versao { text-align: center; color: var(--muted); font-size: .75rem; margin: 18px 0 80px; }
   .actions { display: flex; gap: 8px; margin-top: 6px; }
   .actions .btn-primary { flex: 1; }
@@ -336,30 +347,59 @@
     <div class="sheet-head"><h2 id="formTitulo">Novo presente</h2>
       <button type="button" class="fechar" id="fecharX" aria-label="Fechar">×</button></div>
     <input type="hidden" id="f-id">
-    <div class="field"><label for="f-paraQuem">Pra quem é *</label>
-      <input id="f-paraQuem" required placeholder="Ex.: Mãe"></div>
-    <div class="field"><label for="f-de">De (quem dá)</label>
-      <input id="f-de" placeholder="Ex.: Natalia e ... (vazio = usa o padrão das etiquetas)"></div>
-    <div class="field"><label for="f-sugestoes">Sugestões</label>
-      <textarea id="f-sugestoes" placeholder="Ideias de presente, tamanho, cor…"></textarea></div>
-    <div class="field"><label for="f-oQueComprei">O que comprei</label>
-      <input id="f-oQueComprei" placeholder="Ex.: Livro X"></div>
-    <div class="field"><label for="f-ondeComprei">Onde comprei</label>
-      <input id="f-ondeComprei" placeholder="Loja / site"></div>
-    <div class="field"><label for="f-preco">Preço (R$)</label>
-      <input id="f-preco" inputmode="decimal" autocomplete="off" placeholder="Ex.: 89,90"></div>
-    <div class="grupo-online">
-      <div class="switch-row"><span>🌐 Compra online</span>
-        <label class="switch"><input type="checkbox" id="f-online"><span></span></label></div>
-      <div class="field" id="campoEntrega" hidden><label for="f-dataEntrega">📦 Previsão de entrega</label>
-        <input id="f-dataEntrega" type="date"></div>
-    </div>
-    <div class="checks">
-      <label class="check"><input type="checkbox" id="f-embrulhado"> 🎀 Já embrulhei</label>
-      <label class="check"><input type="checkbox" id="f-entregue"> 🎅 Já entreguei</label>
-    </div>
-    <div class="field"><label>Status (automático)</label>
-      <div class="status-auto"><span class="status" id="f-status"></span><small id="f-status-dica"></small></div></div>
+    <section class="form-sec">
+      <h3><svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Informações</h3>
+      <div class="field"><label for="f-paraQuem">Para quem é *</label>
+        <input id="f-paraQuem" required placeholder="Ex.: Mãe"></div>
+      <div class="field"><label for="f-de">De (quem dá)</label>
+        <input id="f-de" placeholder="Ex.: Natália e família">
+        <small class="ajuda">Se vazio, utiliza o remetente padrão das etiquetas.</small></div>
+    </section>
+    <section class="form-sec">
+      <h3><svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Planejamento</h3>
+      <div class="field"><label for="f-sugestoes">Ideias de presente</label>
+        <textarea id="f-sugestoes" placeholder="Ideias, tamanho, cor, preferências…"></textarea></div>
+      <div class="field"><label for="f-link">Link do produto (opcional)</label>
+        <input id="f-link" type="url" inputmode="url" autocomplete="off" placeholder="https://..."></div>
+    </section>
+    <section class="form-sec">
+      <h3><svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Compra</h3>
+      <label class="linha-check"><input type="checkbox" class="redondo" id="f-comprado"> Já comprei o presente</label>
+      <div id="blocoCompra" hidden>
+        <div class="field"><label for="f-oQueComprei">O que comprei</label>
+          <input id="f-oQueComprei" placeholder="Ex.: Livro X"></div>
+        <div class="field"><label for="f-ondeComprei">Onde comprei</label>
+          <input id="f-ondeComprei" placeholder="Loja / site"></div>
+        <div class="field"><label for="f-preco">Preço (R$)</label>
+          <input id="f-preco" inputmode="decimal" autocomplete="off" placeholder="89,90"></div>
+        <div class="field"><label>Modalidade de compra</label>
+          <div class="radios">
+            <label class="linha-check"><input type="radio" class="redondo" name="modalidade" id="f-online"> 🌐 Online</label>
+            <label class="linha-check"><input type="radio" class="redondo" name="modalidade" id="f-fisica"> 🛍️ Loja física</label>
+          </div></div>
+        <div id="blocoOnline" hidden>
+          <hr class="divisor">
+          <label class="linha-check"><input type="checkbox" class="redondo" id="f-recebido"> Já recebi o presente</label>
+          <div class="field" id="campoEntrega"><label for="f-dataEntrega">Previsão de chegada</label>
+            <input id="f-dataEntrega" type="date"></div>
+        </div>
+      </div>
+    </section>
+    <section class="form-sec" id="secPreparo">
+      <h3><svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>Preparação</h3>
+      <label class="linha-check"><input type="checkbox" class="redondo" id="f-embrulhar"> Precisa embrulhar</label>
+      <label class="linha-check"><input type="checkbox" class="redondo" id="f-embrulhado"> 🎀 Já embrulhei</label>
+      <label class="linha-check"><input type="checkbox" class="redondo" id="f-entregue"> 🎅 Já entreguei</label>
+      <small class="ajuda" id="preparoDica">Disponível depois de marcar "Já comprei o presente".</small>
+    </section>
+    <section class="form-sec status-sec">
+      <div>
+        <div class="status-tit">Status automático</div>
+        <span class="status" id="f-status"></span>
+        <small class="ajuda" id="f-status-dica"></small>
+      </div>
+      <svg class="sec-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+    </section>
     <div class="actions">
       <button type="button" class="btn btn-danger" id="excluir">Excluir</button>
       <button type="button" class="btn btn-ghost" id="cancelar">Cancelar</button>
@@ -425,21 +465,21 @@ const temPreco = (p) => typeof p.preco === 'number';
 
 // ---------- Status automático ----------
 // Calculado a partir dos campos preenchidos/marcados:
-//  nada preenchido → A escolher · tem ideia/loja → Procurando · "O que comprei" → Comprado
-//  (compra online com entrega futura continua Comprado) · todo presente é embrulhado: sem "Já embrulhei" → Falta embrulhar
+//  sem "Já comprei": nada → A escolher · tem ideia ou link → Procurando
+//  comprado online e sem "Já recebi" → Comprado (a receber) · "Precisa embrulhar" sem "Já embrulhei" → Falta embrulhar
 //  resto → Pronto · comprado e marcado "Já entreguei" → Entregue
 const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 function calcStatus(p) {
-  if (!p.oQueComprei) return (p.sugestoes || p.ondeComprei) ? 'procurando' : 'a_escolher';
+  if (!p.comprado) return (p.sugestoes || p.link) ? 'procurando' : 'a_escolher';
   if (p.entregue) return 'entregue';
-  if (p.online && p.dataEntrega && p.dataEntrega > hojeISO() && !p.embrulhado) return 'comprado';
-  if (!p.embrulhado) return 'falta_embrulhar';
+  if (p.online && !p.recebido && !p.embrulhado) return 'comprado';
+  if (p.embrulhar && !p.embrulhado) return 'falta_embrulhar';
   return 'pronto';
 }
 const DICAS = {
-  a_escolher: 'Preencha sugestões ou loja para virar "Procurando"',
-  procurando: 'Preencha "O que comprei" para virar "Comprado"',
-  comprado: 'Aguardando a entrega chegar',
+  a_escolher: 'Preencha ideias ou o link para virar "Procurando"',
+  procurando: 'Marque "Já comprei o presente" quando comprar',
+  comprado: 'Marque "Já recebi o presente" quando chegar',
   falta_embrulhar: 'Marque "Já embrulhei" quando embrulhar',
   pronto: 'Marque "Já entreguei" quando entregar 🎁',
   entregue: 'Entregue! 🎉',
@@ -448,12 +488,12 @@ const DICAS = {
 function migrar(d) {
   d.presentes.forEach(p => {
     if (p.embrulhado === undefined) p.embrulhado = !!p.embrulhar && p.status === 'pronto';
-    // 0.2: não existe mais "Precisa embrulhar" (todos são embrulhados).
-    // Quem estava marcado como "não precisa" e já comprado fica como embrulhado, para não mudar de status.
-    if ('embrulhar' in p) {
-      if (!p.embrulhar && p.oQueComprei) p.embrulhado = true;
-      delete p.embrulhar;
-    }
+    // 0.3: "Precisa embrulhar" voltou. Dados da 0.2 não têm o campo (lá todos eram embrulhados) → precisa.
+    if (p.embrulhar === undefined) p.embrulhar = true;
+    // 0.3: "Já comprei" e "Já recebi" viraram caixinhas.
+    // Antes, comprado = "O que comprei" preenchido; recebido = não é online ou a data de entrega já passou.
+    if (p.comprado === undefined) p.comprado = !!p.oQueComprei;
+    if (p.recebido === undefined) p.recebido = !p.online || !(p.dataEntrega && p.dataEntrega > hojeISO());
   });
   return d;
 }
@@ -858,7 +898,8 @@ function renderLista() {
       temPreco(p) && `💰 ${fmtPreco(p.preco)}`,
       p.ondeComprei && `🛍️ ${esc(p.ondeComprei)}`,
       p.online && '🌐 Online',
-      p.online && p.dataEntrega && !estaPronto(p) && `📦 Chega ${fmtData(p.dataEntrega)}`,
+      p.status === 'comprado' && p.dataEntrega && `📦 Chega ${fmtData(p.dataEntrega)}`,
+      p.link && `<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">🔗 Ver produto</a>`,
       p.embrulhado && '🎀 Embrulhado ✓',
       p.de && `✍️ De: ${esc(p.de)}`,
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
@@ -871,24 +912,41 @@ function renderLista() {
 }
 
 // ---------- Formulário ----------
-const CAMPOS = ['paraQuem', 'de', 'sugestoes', 'oQueComprei', 'ondeComprei', 'dataEntrega'];
+const CAMPOS = ['paraQuem', 'de', 'sugestoes', 'link', 'oQueComprei', 'ondeComprei', 'dataEntrega'];
+// Link do produto: só http(s); sem protocolo vira https://. Qualquer outra coisa é descartada.
+function normalizarLink(txt) {
+  let s = String(txt || '').trim();
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  try { const u = new URL(s); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : ''; }
+  catch { return ''; }
+}
 const lerForm = () => {
   const d = {};
   CAMPOS.forEach(c => d[c] = $('f-' + c).value.trim());
-  d.online = $('f-online').checked;
-  if (!d.online) d.dataEntrega = ''; // previsão de entrega só vale para compra online
-  d.embrulhado = $('f-embrulhado').checked;
-  d.entregue = !!d.oQueComprei && $('f-entregue').checked;
+  d.link = normalizarLink(d.link);
+  d.comprado = $('f-comprado').checked;
+  d.online = d.comprado && $('f-online').checked;
+  // loja física: já está em mãos; online: depende de "Já recebi"
+  d.recebido = d.online ? $('f-recebido').checked : d.comprado;
+  if (!d.online) d.dataEntrega = ''; // previsão de chegada só vale para compra online
+  d.embrulhar = $('f-embrulhar').checked;
+  d.embrulhado = d.comprado && d.embrulhar && $('f-embrulhado').checked;
+  d.entregue = d.comprado && $('f-entregue').checked;
   d.preco = lerPreco($('f-preco').value);
   d.status = calcStatus(d);
   return d;
 };
-// Atualiza a prévia do status enquanto preenche
+// Mostra/esconde blocos e atualiza a prévia do status enquanto preenche
 function atualizarStatusForm() {
-  $('campoEntrega').hidden = !$('f-online').checked;
-  // só dá pra entregar o que já foi comprado
-  $('f-entregue').disabled = !$('f-oQueComprei').value.trim();
-  if ($('f-entregue').disabled) $('f-entregue').checked = false;
+  const comprado = $('f-comprado').checked, online = $('f-online').checked;
+  $('blocoCompra').hidden = !comprado;
+  $('blocoOnline').hidden = !online;
+  $('campoEntrega').hidden = $('f-recebido').checked;
+  // "Precisa embrulhar" dá para decidir a qualquer momento; embrulhar e entregar só depois de comprar
+  $('f-embrulhado').disabled = !comprado || !$('f-embrulhar').checked;
+  $('f-entregue').disabled = !comprado;
+  $('preparoDica').hidden = comprado;
   const s = statusDe(lerForm().status);
   $('f-status').className = 'status ' + s.cls;
   $('f-status').textContent = s.nome;
@@ -901,7 +959,11 @@ function abrir(p) {
   $('formTitulo').textContent = p ? 'Editar presente' : 'Novo presente';
   $('f-id').value = p?.id || '';
   CAMPOS.forEach(c => $('f-' + c).value = p?.[c] ?? '');
+  $('f-comprado').checked = !!p?.comprado;
   $('f-online').checked = !!p?.online;
+  $('f-fisica').checked = !p?.online;
+  $('f-recebido').checked = !!p?.online && !!p?.recebido;
+  $('f-embrulhar').checked = p ? p.embrulhar !== false : true; // presente novo: precisa embrulhar
   $('f-embrulhado').checked = !!p?.embrulhado;
   $('f-entregue').checked = !!p?.entregue;
   $('f-preco').value = p && temPreco(p) ? p.preco.toFixed(2).replace('.', ',') : '';
@@ -932,6 +994,7 @@ $('fecharX').onclick = fechar;
 $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') fechar(); });
 $('novo').onclick = () => abrir(null);
 $('lista').addEventListener('click', (e) => {
+  if (e.target.closest('a')) return; // link do produto abre numa nova aba, sem abrir o modal
   const card = e.target.closest('.card');
   if (card) abrir(db.presentes.find(p => p.id === card.dataset.id));
 });
