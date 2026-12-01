@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" crossorigin="anonymous">
-<meta name="description" content="FITA — Ferramenta de Ideias e Tarefas de Aquisição. Organize seus presentes de Natal.">
+<meta name="description" content="FITA — Ferramenta de Ideias e Tarefas de Aquisição. Organize seus presentes!">
 <title>FITA · Natal</title>
 <style>
   :root {
@@ -487,15 +487,46 @@ function render() {
 
 // ---------- Abas ----------
 let aba = 'lista';
+const ORDEM_ABAS = ['lista', 'dashboard', 'etiquetas'];
+function irParaAba(v) {
+  aba = v;
+  document.body.dataset.aba = v; // permite layout mais largo na aba de etiquetas (computador)
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === v));
+  document.querySelectorAll('.view').forEach(el => el.hidden = el.id !== 'v-' + v);
+  $('novo').style.display = v === 'lista' ? '' : 'none';
+  window.scrollTo(0, 0);
+  requestAnimationFrame(ajustarPreview);
+}
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('.tab');
-  if (!b) return;
-  aba = b.dataset.v;
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === b));
-  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + aba);
-  $('novo').style.display = aba === 'lista' ? '' : 'none';
-  window.scrollTo(0, 0);
+  if (b) irParaAba(b.dataset.v);
 });
+
+// Arrastar para o lado troca de aba (celular). Bloqueado com modal aberto.
+const modalAberto = () => !!document.querySelector('.sheet-bg.open');
+let toque = null;
+document.addEventListener('touchstart', (e) => {
+  toque = null;
+  if (e.touches.length !== 1 || modalAberto()) return;
+  // campos de texto e a fileira de filtros (que rola para o lado) não trocam de aba
+  if (e.target.closest('input, textarea, select, .chips')) return;
+  const t = e.touches[0];
+  // bordas da tela ficam para o gesto de "voltar" do Android/iPhone
+  if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
+  toque = { x: t.clientX, y: t.clientY, inicio: Date.now() };
+}, { passive: true });
+document.addEventListener('touchcancel', () => { toque = null; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  if (!toque) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - toque.x, dy = t.clientY - toque.y, tempo = Date.now() - toque.inicio;
+  toque = null;
+  if (modalAberto()) return;
+  // gesto rápido e claramente horizontal (não atrapalha a rolagem da página)
+  if (tempo > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const i = ORDEM_ABAS.indexOf(aba) + (dx < 0 ? 1 : -1);
+  if (i >= 0 && i < ORDEM_ABAS.length) irParaAba(ORDEM_ABAS[i]);
+}, { passive: true });
 
 // ---------- Dashboard ----------
 const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
@@ -662,7 +693,6 @@ function ajustarPreview() {
   wrap.style.height = page.offsetHeight * s + 'px';
 }
 window.addEventListener('resize', ajustarPreview);
-$('tabs').addEventListener('click', () => requestAnimationFrame(ajustarPreview));
 if (document.fonts) document.fonts.ready.then(ajustarPreview);
 
 // Valores finais de uma etiqueta: o que foi editado nela > padrão da configuração
@@ -788,7 +818,7 @@ $('pdf').onclick = async () => {
       doc.addImage(img, 'JPEG', x, y, w, h);
       btn.textContent = `⏳ ${i + 1}/${labels.length}`;
     }
-    doc.save(`fita-etiquetas-natal-${new Date().toISOString().slice(0, 10)}.pdf`);
+    doc.save(`fita-etiquetas-natal-${hojeISO()}.pdf`);
     toast('PDF gerado ✅');
   } catch (err) {
     console.error(err);
@@ -916,7 +946,7 @@ $('exportar').onclick = () => {
   const blob = new Blob([JSON.stringify({ ...db, appVersao: APP_VERSAO }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `fita-natal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `fita-natal-backup-${hojeISO()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
